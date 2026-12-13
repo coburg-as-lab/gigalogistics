@@ -1,0 +1,41 @@
+# build products
+*.so
+*.so.tmp*
+*.so.cflags
+*.o
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# training runs, checkpoints and media (large, kept outside git)
+runs/*
+media/
+site_out/
+*.pt
+
+# viewer (also in viewer/.gitignore)
+viewer/node_modules/
+viewer/dist/
+viewer/out/
+
+# patch leftovers
+*.rej
+*.orig
+
+# scratch outputs
+scratch/
+tmp/
+*.log
+results/eval.json
+
+# released checkpoints in runs/ are tracked (training runs in runs/<name>/ are not)
+!runs/v5_2d_final.pt
+!runs/v5_25d_final.pt
+!runs/r3_2d_safe.pt
+!runs/r3_25d_safe.pt
+!runs/r3b_2d_safe.pt

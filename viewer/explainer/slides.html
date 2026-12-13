@@ -1,0 +1,388 @@
+<!doctype html>
+<!-- Explainer slides for showreel.mjs ("slide" shots). One file, one slide per <section data-s="id">; open with
+     #s=<id>. window.slideAt(t) poses every animation at time t (seconds), so frames render deterministically.
+     Animated elements: data-in="t0" (fade + rise), data-draw="t0,dur" (SVG stroke draws on), data-grow="t0"
+     (bars grow), data-count="t0" (numbers count up). DATA is filled in by make_explainer.py. -->
+<html><head><meta charset="utf-8"><title>GigaLogistics explainer slides</title>
+<style>
+:root{--bg:#12161d;--card:#1b2230;--line:#2c3545;--fg:#f3f5f8;--mut:#a9b3c2;--dim:#717d8e;--or:#e2701c;--bl:#3b7bff;
+  --ppo:#3b7bff;--b1:#8d96a3;--b2:#b9a07a;--b3:#6f8f7f;--red:#ff5a4f;--grn:#45c07a;--yel:#f2c230}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:radial-gradient(ellipse at 25% 20%,#1f2836 0%,#12161d 65%);
+  color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+section{position:absolute;inset:0;padding:56px 72px;display:none}
+section.on{display:flex;flex-direction:column;justify-content:center;padding-bottom:80px}
+.kick{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--or);font-weight:700;margin-bottom:10px}
+h2{font-size:42px;margin:0 0 22px;font-weight:760;letter-spacing:-.5px;line-height:1.1}
+h3{font-size:20px;margin:0 0 8px;font-weight:700}
+p,li{font-size:20px;line-height:1.4;color:var(--mut);margin:0}
+ul{margin:0;padding-left:22px} li{margin:6px 0}
+b,strong{color:var(--fg)}
+.row{display:flex;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.img{border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
+.img img{display:block;width:100%;height:100%;object-fit:cover}
+.img span{position:absolute;left:10px;bottom:10px;background:rgba(18,22,29,.82);padding:4px 10px;border-radius:7px;font-size:15px;font-weight:650}
+.big{font-size:64px;font-weight:800;letter-spacing:-1px;color:var(--fg);font-variant-numeric:tabular-nums}
+.small{font-size:15px;color:var(--dim);line-height:1.35}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:650;margin-right:6px}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.foot{position:absolute;left:72px;right:72px;bottom:30px;font-size:14px;color:var(--dim)}
+.legend{display:flex;gap:18px;font-size:15px;color:var(--mut);margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+</style></head><body>
+
+<!-- 1 ---------------------------------------------------------------- problem -->
+<section data-s="problem">
+  <div class="kick" data-in="0">The problem</div>
+  <h2 data-in="0.2">Forklifts, AMRs and people share the same floor</h2>
+  <div class="row" style="height:300px;margin-bottom:26px">
+    <div class="img" style="flex:1" data-in="0.6"><img src="IMG/hero_hall_overview.jpg"><span>Indoor hall</span></div>
+    <div class="img" style="flex:1" data-in="0.9"><img src="IMG/hero_site_trailer.jpg"><span>Outdoor yard</span></div>
+    <div class="img" style="flex:1" data-in="1.2"><img src="IMG/hero_site_overview.jpg"><span>Combined site</span></div>
+  </div>
+  <div class="row">
+    <div class="card" style="flex:1" data-in="1.8"><h3>Mixed traffic</h3><p>Forklifts lift pallets up to 5 m, AMRs carry pallets on the floor, and people walk the same aisles.</p></div>
+    <div class="card" style="flex:1" data-in="2.6"><h3>Today</h3><p>Scripted vehicles with safety fields and a central fleet manager. Safe, but they queue, stop and wait.</p></div>
+    <div class="card" style="flex:1;border-color:var(--or)" data-in="3.4"><h3>Goal</h3><p>One learned driving policy for every robot that moves <b>more orders</b> without <b>more collisions</b>.</p></div>
+  </div>
+</section>
+
+<!-- 2 ---------------------------------------------------------------- simulator -->
+<section data-s="sim">
+  <div class="kick" data-in="0">Step 1 · Simulator</div>
+  <h2 data-in="0.2">A fast simulator for mixed fleets</h2>
+  <div class="row">
+    <div style="flex:1.05">
+      <ul>
+        <li data-in="0.7"><b>Batched C core</b>, Python bindings, 0.2 s steps: thousands of robots in parallel on 4 CPU cores, no GPU</li>
+        <li data-in="1.3"><b>Procedural maps</b>: hall (racks, 5.6–6.2 m aisles, docks), yard (trailers, block stacks, canopies), combined site</li>
+        <li data-in="1.9"><b>Agents</b>: counterbalance forklifts (rear-wheel steering), differential-drive AMRs, people who walk routes and step aside</li>
+        <li data-in="2.5"><b>Orders</b> between racks, stacks, trailers and floor stations, with slot locks like a warehouse system</li>
+      </ul>
+    </div>
+    <div style="flex:1" class="card" data-in="3.2">
+      <h3>2D and 2.5D</h3>
+      <svg width="520" height="304" viewBox="0 0 520 304">
+        <!-- 2D: footprints -->
+        <text x="10" y="22" fill="#a9b3c2" font-size="15" font-weight="650">2D · footprints</text>
+        <rect x="10" y="40" width="210" height="170" rx="6" fill="#222b3a" stroke="#2c3545"/>
+        <rect x="30" y="60" width="170" height="26" fill="#56606f"/><rect x="30" y="160" width="170" height="26" fill="#56606f"/>
+        <rect x="60" y="112" width="44" height="22" rx="3" fill="#e2701c"/><rect x="104" y="118" width="22" height="3" fill="#c8ccd2"/><rect x="104" y="125" width="22" height="3" fill="#c8ccd2"/>
+        <rect x="150" y="114" width="26" height="18" rx="6" fill="#3b7bff"/>
+        <circle cx="190" cy="138" r="6" fill="#c9ea2f"/>
+        <text x="10" y="236" fill="#717d8e" font-size="14">fork handling is a timed script</text>
+        <!-- 2.5D: side view -->
+        <text x="262" y="22" fill="#a9b3c2" font-size="15" font-weight="650">2.5D · heights</text>
+        <rect x="262" y="40" width="250" height="170" rx="6" fill="#222b3a" stroke="#2c3545"/>
+        <g stroke="#e2701c" stroke-width="3"><line x1="440" y1="200" x2="440" y2="52"/><line x1="500" y1="200" x2="500" y2="52"/></g>
+        <g stroke="#e2701c" stroke-width="4"><line x1="440" y1="160" x2="500" y2="160"/><line x1="440" y1="120" x2="500" y2="120"/><line x1="440" y1="80" x2="500" y2="80"/></g>
+        <rect x="448" y="138" width="44" height="22" fill="#b98a55"/><rect x="448" y="98" width="44" height="22" fill="#b98a55"/>
+        <rect x="270" y="58" width="120" height="10" fill="#f2c230"/><text x="272" y="84" fill="#717d8e" font-size="12">overhead obstacle</text>
+        <g id="fk25"><rect x="300" y="170" width="70" height="26" rx="4" fill="#e2701c"/><circle cx="312" cy="200" r="8" fill="#222"/><circle cx="356" cy="200" r="8" fill="#222"/>
+          <rect x="372" y="98" width="6" height="102" fill="#3a3f46"/>
+          <g data-lift="3.6,2.2,-80"><rect x="378" y="190" width="48" height="5" fill="#c8ccd2"/><rect x="380" y="168" width="44" height="22" fill="#b98a55" opacity=".9"/></g></g>
+        <text x="262" y="236" fill="#717d8e" font-size="14">fork height is part of the state</text>
+        <text x="10" y="270" fill="#f3f5f8" font-size="16" data-in="4.5">Forks and loads are <tspan fill="#e2701c" font-weight="700">solid</tspan>: no driving through</text><text x="10" y="292" fill="#f3f5f8" font-size="16" data-in="4.5">racks, stacks, trailers or pallets</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 3 ---------------------------------------------------------------- self-play loop -->
+<section data-s="rl">
+  <div class="kick" data-in="0">Step 2 · Learning</div>
+  <h2 data-in="0.2">Self-play reinforcement learning (PPO)</h2>
+  <svg width="1136" height="470" viewBox="0 0 1136 470">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a9b3c2"/></marker></defs>
+    <g data-in="0.6"><rect x="10" y="150" width="250" height="150" rx="14" fill="#1b2230" stroke="#2c3545"/>
+      <text x="30" y="188" fill="#f3f5f8" font-size="22" font-weight="700">Simulator</text>
+      <text x="30" y="218" fill="#a9b3c2" font-size="16">96 maps in parallel</text><text x="30" y="242" fill="#a9b3c2" font-size="16">13 robots + 4 people each</text>
+      <text x="30" y="266" fill="#a9b3c2" font-size="16">all robots learn at once</text></g>
+    <g data-in="1.4"><rect x="350" y="40" width="300" height="120" rx="14" fill="#1b2230" stroke="#2c3545"/>
+      <text x="370" y="76" fill="#f3f5f8" font-size="20" font-weight="700">Observation (per robot)</text>
+      <text x="370" y="104" fill="#a9b3c2" font-size="15">24 range rays × 3 heights · route &amp; goal</text>
+      <text x="370" y="126" fill="#a9b3c2" font-size="15">8 nearest robots / people · own state</text>
+      <text x="370" y="148" fill="#a9b3c2" font-size="15">fork height, slot level, overhead ahead</text></g>
+    <g data-in="2.2"><rect x="740" y="150" width="270" height="150" rx="14" fill="#1b2230" stroke="#3b7bff" stroke-width="2"/>
+      <text x="760" y="188" fill="#f3f5f8" font-size="22" font-weight="700">One shared policy</text>
+      <text x="760" y="218" fill="#a9b3c2" font-size="16">encoders → 256 → 256</text><text x="760" y="242" fill="#a9b3c2" font-size="16">same network for forklifts</text>
+      <text x="760" y="266" fill="#a9b3c2" font-size="16">and AMRs (type is an input)</text></g>
+    <g data-in="3.0"><rect x="350" y="310" width="300" height="120" rx="14" fill="#1b2230" stroke="#2c3545"/>
+      <text x="370" y="346" fill="#f3f5f8" font-size="20" font-weight="700">Action (every 0.2 s)</text>
+      <text x="370" y="374" fill="#a9b3c2" font-size="15">speed + turn rate (forklift: tricycle)</text>
+      <text x="370" y="396" fill="#a9b3c2" font-size="15">mast set-point: travel · hold · slot level</text>
+      <text x="370" y="418" fill="#a9b3c2" font-size="15">dock request near the station</text></g>
+    <path d="M260,190 C300,150 310,110 348,100" fill="none" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar)" data-draw="1.2,0.6"/>
+    <path d="M652,100 C700,110 720,150 738,190" fill="none" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar)" data-draw="2.0,0.6"/>
+    <path d="M740,270 C700,330 690,360 652,370" fill="none" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar)" data-draw="2.8,0.6"/>
+    <path d="M348,370 C300,360 290,320 262,280" fill="none" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar)" data-draw="3.6,0.6"/>
+    <g data-in="4.4"><rect x="1030" y="60" width="100" height="0" fill="none"/>
+      <text x="1040" y="70" fill="#e2701c" font-size="17" font-weight="700" text-anchor="end">Reward</text>
+      <text x="1130" y="98" fill="#45c07a" font-size="15" text-anchor="end">+ picked and delivered orders</text>
+      <text x="1130" y="120" fill="#45c07a" font-size="15" text-anchor="end">+ progress along the route</text>
+      <text x="1130" y="364" fill="#ff5a4f" font-size="15" text-anchor="end">− collisions, close to people</text>
+      <text x="1130" y="386" fill="#ff5a4f" font-size="15" text-anchor="end">− "the scanner would have braked"</text>
+      <text x="1130" y="408" fill="#ff5a4f" font-size="15" text-anchor="end">− time, carrying loads high</text></g>
+    <text x="10" y="462" fill="#717d8e" font-size="15" data-in="5.0">PPO in PyTorch · about 100–120 million robot steps per phase on 4 CPU cores · evaluated on 16 held-out maps per family</text>
+  </svg>
+</section>
+
+<!-- 4 ---------------------------------------------------------------- safety shield -->
+<section data-s="shield">
+  <div class="kick" data-in="0">Step 3 · Safety</div>
+  <h2 data-in="0.2">A safety shield, and learning to need it less</h2>
+  <div class="row">
+    <div style="flex:1">
+      <svg width="560" height="250" viewBox="0 0 560 250">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a9b3c2"/></marker></defs>
+        <g data-in="0.6"><rect x="0" y="80" width="140" height="70" rx="12" fill="#1b2230" stroke="#3b7bff" stroke-width="2"/><text x="70" y="121" fill="#f3f5f8" font-size="18" font-weight="700" text-anchor="middle">Policy</text></g>
+        <g data-in="1.2"><rect x="200" y="60" width="170" height="110" rx="12" fill="#1b2230" stroke="#f2c230" stroke-width="2"/>
+          <text x="285" y="96" fill="#f3f5f8" font-size="18" font-weight="700" text-anchor="middle">Shield</text>
+          <text x="285" y="122" fill="#a9b3c2" font-size="13" text-anchor="middle">protective + warning field</text>
+          <text x="285" y="140" fill="#a9b3c2" font-size="13" text-anchor="middle">speed cap near people</text>
+          <text x="285" y="158" fill="#a9b3c2" font-size="13" text-anchor="middle">one-step e-stop</text></g>
+        <g data-in="1.8"><rect x="430" y="80" width="130" height="70" rx="12" fill="#1b2230" stroke="#2c3545"/><text x="495" y="121" fill="#f3f5f8" font-size="18" font-weight="700" text-anchor="middle">Robot</text></g>
+        <path d="M140,115 L198,115" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar2)" data-draw="1.0,0.3"/>
+        <path d="M370,115 L428,115" stroke="#a9b3c2" stroke-width="2.5" marker-end="url(#ar2)" data-draw="1.6,0.3"/>
+        <text x="0" y="214" fill="#a9b3c2" font-size="16" data-in="2.3">Same safety stack as every baseline. It overrides unsafe commands,</text>
+        <text x="0" y="236" fill="#a9b3c2" font-size="16" data-in="2.3">so with it on, collisions stay at baseline level.</text>
+      </svg>
+    </div>
+    <div style="flex:1" class="card" data-in="3.2">
+      <h3>Shield dropout (v3)</h3>
+      <p style="font-size:17px;margin-bottom:10px">During training a growing share of robots drive <b>without</b> the shield. They pay the cost the shield would have charged whenever it would have braked, so the policy learns to drive as if the scanner were watching.</p>
+      <svg width="500" height="150" viewBox="0 0 500 150">
+        <line x1="40" y1="120" x2="490" y2="120" stroke="#2c3545"/><line x1="40" y1="10" x2="40" y2="120" stroke="#2c3545"/>
+        <text x="40" y="142" fill="#717d8e" font-size="13">start</text><text x="490" y="142" fill="#717d8e" font-size="13" text-anchor="end">end of training</text>
+        <text x="34" y="20" fill="#717d8e" font-size="12" text-anchor="end">80%</text><text x="34" y="122" fill="#717d8e" font-size="12" text-anchor="end">0%</text>
+        <path d="M40,120 L120,118 C220,110 300,40 490,26" fill="none" stroke="#e2701c" stroke-width="3" data-draw="3.8,1.6"/>
+        <text x="300" y="80" fill="#e2701c" font-size="14" data-in="5.0">share of robots without shield</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 5 ---------------------------------------------------------------- docking -->
+<section data-s="dock">
+  <div class="kick" data-in="0">Step 4 · Picking at height</div>
+  <h2 data-in="0.2">The policy drives, an assist does the last metre</h2>
+  <div class="row">
+    <svg width="700" height="440" viewBox="0 0 700 440">
+      <rect x="20" y="20" width="660" height="400" rx="14" fill="#1b2230" stroke="#2c3545"/>
+      <!-- rack row at the top with the target slot -->
+      <rect x="60" y="50" width="580" height="70" fill="#2a3240" stroke="#56606f"/>
+      <g stroke="#e2701c" stroke-width="3"><line x1="60" y1="120" x2="640" y2="120"/></g>
+      <rect x="320" y="62" width="60" height="50" fill="#b98a55" data-in="0"/>
+      <text x="350" y="44" fill="#a9b3c2" font-size="14" text-anchor="middle">slot at 4.8 m</text>
+      <!-- station axis + pre-dock pose -->
+      <line x1="350" y1="120" x2="350" y2="380" stroke="#f2c230" stroke-dasharray="6 6" stroke-width="2" data-in="0.8"/>
+      <circle cx="350" cy="250" r="7" fill="#f2c230" data-in="1.2"/>
+      <text x="364" y="255" fill="#f2c230" font-size="15" data-in="1.2">pre-dock pose (≤ 2 m, on the station axis)</text>
+      <!-- the route the policy drives -->
+      <path id="route" d="M110,380 C150,300 250,300 330,330 C345,336 350,300 350,250" fill="none" stroke="#3b7bff" stroke-width="3" stroke-dasharray="2 7" data-draw="1.6,2.2"/>
+      <text x="120" y="400" fill="#3b7bff" font-size="15" data-in="1.6">policy: route, traffic, people, line-up</text>
+      <!-- straight in / out -->
+      <path d="M335,250 L335,128" stroke="#45c07a" stroke-width="4" fill="none" data-draw="4.6,1.0"/>
+      <path d="M365,128 L365,250" stroke="#45c07a" stroke-width="4" fill="none" stroke-dasharray="8 6" data-draw="6.6,1.0"/>
+      <text x="380" y="190" fill="#45c07a" font-size="15" data-in="4.6">assist: lift to the slot, straight in,</text>
+      <text x="380" y="210" fill="#45c07a" font-size="15" data-in="4.6">lift off, straight out (never turns inside)</text>
+      <!-- forklift icon driven along: route, then in, then out -->
+      <g id="fkicon" data-path="1.6,2.4"><rect x="-13" y="-22" width="26" height="40" rx="4" fill="#e2701c"/><rect x="-10" y="-40" width="4" height="18" fill="#c8ccd2"/><rect x="6" y="-40" width="4" height="18" fill="#c8ccd2"/></g>
+    </svg>
+    <div style="flex:1;padding-top:10px">
+      <ul>
+        <li data-in="0.9">The <b>policy</b> chooses the route, yields to traffic and people, and lines up on the station axis.</li>
+        <li data-in="2.6">It raises the mast <b>while driving</b> (mast set-point action), so it arrives at slot height.</li>
+        <li data-in="4.4">The <b>handling assist</b> then inserts straight in, lifts or sets down, and backs straight out, like an automated forklift's docking routine.</li>
+        <li data-in="6.4">Forks and loads are solid at every height, so a bad line-up is a collision, not a clip.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 ---------------------------------------------------------------- training history -->
+<section data-s="train">
+  <div class="kick" data-in="0">Training</div>
+  <h2 data-in="0.2">Four rounds, each fixing the last one's weak spot</h2>
+  <div class="row" style="margin-top:20px">
+    <div class="card" style="flex:1" data-in="0.7"><div class="tag" style="background:#2c3545">v1 · 5 Dec</div><h3 style="margin-top:10px">Fast, but reckless</h3>
+      <p>Plain PPO: 1.3–2.6× the baselines' throughput, but 25–200× more collisions.</p></div>
+    <div class="card" style="flex:1" data-in="1.6"><div class="tag" style="background:#2c3545">v2 · 6 Dec</div><h3 style="margin-top:10px">Shield in the loop</h3>
+      <p>Safety shield during training, slot locks, handling assist. Baseline-level collisions, <b>but only because of the shield</b>.</p></div>
+    <div class="card" style="flex:1" data-in="2.5"><div class="tag" style="background:#2c3545">v3 · 11 Dec</div><h3 style="margin-top:10px">Safe without help, solid forks</h3>
+      <p>Shield dropout, solid forks and loads, straight-in docking.</p></div>
+    <div class="card" style="flex:1;border-color:var(--or)" data-in="3.4"><div class="tag" style="background:var(--or)">v4 · 12 Dec</div><h3 style="margin-top:10px">No more shortcuts</h3>
+      <p>Sim fixes found by the 3D audit (no drops on occupied spots, no wedged robots); retrained.</p></div>
+  </div>
+  <p class="small" style="margin-top:30px" data-in="4.2">Each round ran as a long autonomous loop with parallel workstreams (training, docking precision, fleet-size robustness, 3D viewer) on one 4-core machine.</p>
+</section>
+
+<!-- 7 ---------------------------------------------------------------- results: throughput -->
+<section data-s="thru">
+  <div class="kick" data-in="0">Results</div>
+  <h2 data-in="0.2">More orders per robot-hour than every baseline</h2>
+  <div class="legend" id="thruLegend" data-in="0.5"><span><i style="background:var(--ppo)"></i>PPO policy (shield on)</span><span><i style="background:var(--b1)"></i>Safety field</span><span><i style="background:var(--b2)"></i>Nav2-style DWB</span><span><i style="background:var(--b3)"></i>Fleet manager</span></div>
+  <svg id="thruChart" width="1136" height="430" viewBox="0 0 1136 430"></svg>
+  <div class="foot" data-in="3.0">16 held-out maps per family, 240 s each, 8 AMRs + 5 forklifts + 4 people. All controllers share the same safety stack, slot locks and docking routine. 2.5D rules.</div>
+</section>
+
+<!-- 8 ---------------------------------------------------------------- results: safety -->
+<section data-s="safety">
+  <div class="kick" data-in="0">Results</div>
+  <h2 data-in="0.2">Collisions per robot-hour</h2>
+  <div class="row">
+    <div style="flex:1"><h3 data-in="0.5">Shield on (deployment)</h3><div class="legend" data-in="0.6"><span><i style="background:var(--ppo)"></i>PPO</span><span><i style="background:var(--b3)"></i>safest baseline</span></div>
+      <svg id="collOn" width="540" height="380" viewBox="0 0 540 380"></svg></div>
+    <div style="flex:1"><h3 data-in="2.4">Shield off: what the policy learned</h3><div class="legend" data-in="2.5"><span><i style="background:#6b7480"></i>v2</span><span><i style="background:#c9956a"></i>v3 (shield dropout)</span><span><i style="background:var(--or)"></i>v4 (final)</span></div>
+      <svg id="collOff" width="540" height="380" viewBox="0 0 540 380"></svg></div>
+  </div>
+</section>
+
+<!-- 9 ---------------------------------------------------------------- results: scaling -->
+<section data-s="scale">
+  <div class="kick" data-in="0">Results</div>
+  <h2 data-in="0.2">The lead grows with traffic</h2>
+  <div class="row">
+    <svg id="scaleChart" width="720" height="440" viewBox="0 0 720 440"></svg>
+    <div style="flex:1;padding-top:30px"><ul>
+      <li data-in="2.4">Baseline fleets peak at about <b>13 robots</b> per map, then jam.</li>
+      <li data-in="3.2">The policy keeps scaling to <b>20–28 robots</b>: <b id="r40"></b> the best baseline at 40.</li>
+      <li data-in="4.0">Mixed fleets (half the robots on a baseline) still beat all-baseline fleets: shared floors work.</li></ul>
+      <p class="small" style="margin-top:20px" data-in="4.6">Robustness workstream, v2 policies, shield on, pooled over hall, yard and site.</p></div>
+  </div>
+</section>
+
+<!-- 10 --------------------------------------------------------------- results: solid cargo audit -->
+<section data-s="audit">
+  <div class="kick" data-in="0">Results</div>
+  <h2 data-in="0.2">Forks and vehicles no longer pass through cargo</h2>
+  <div class="row" style="margin-top:30px;align-items:flex-end">
+    <div class="card" style="flex:1" data-in="0.6"><p>Replay steps with forks or a load more than 5 cm inside a rack, pallet, stack or trailer</p>
+      <div class="row" style="margin-top:16px;gap:40px;align-items:baseline">
+        <div><div class="small">v2 rules</div><div class="big" style="color:#8d96a3" data-count="0.9" data-to="0"></div></div>
+        <div style="font-size:44px;color:var(--dim)">→</div>
+        <div><div class="small">current rules</div><div class="big" style="color:var(--grn)" data-count="1.6" data-to="0"></div></div></div></div>
+    <div style="flex:1" data-in="2.4"><p>A headless audit checks every replay frame: the drawn tines, carried loads, truck and AMR bodies against the drawn racks, pallets, stacks and trailers.</p>
+      <p class="small" style="margin-top:16px" id="auditNote"></p></div>
+  </div>
+</section>
+
+<!-- 11 --------------------------------------------------------------- limits -->
+<section data-s="limits">
+  <div class="kick" data-in="0">Honest limits</div>
+  <h2 data-in="0.2">What this is not, yet</h2>
+  <ul style="max-width:1000px" id="limits">
+    <li data-in="0.6">The shield is a simulated scanner field, <b>not a certified safety function</b>, and it stays on in deployment.</li>
+    <li data-in="1.2">Without the shield the policy still drives fast near people more often than the baselines.</li>
+    <li data-in="1.8">Most of the throughput lead comes from the AMRs; policy forklifts are at baseline level under the solid-fork rules.</li>
+    <li data-in="2.4">No full 3D physics (load sway, tipping); no real maps or fleet data yet.</li>
+  </ul>
+</section>
+
+<script>
+const DATA = /*DATA*/{}/*END*/;
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const clamp = (x) => Math.max(0, Math.min(1, x)), ease = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+const fmt = (v, d = 1) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(d));
+
+// grouped vertical bars: groups [{label, bars:[{v, color, label?}], note?}]
+function barChart(svg, groups, o) {
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+  const L = o.left || 60, B = H - 46, T = 20, R = W - 10;
+  const max = o.max || Math.max(...groups.flatMap((g) => g.bars.map((b) => b.v))) * 1.12;
+  const y = (v) => o.log ? B - (B - T) * Math.log10(1 + v) / Math.log10(1 + max) : B - ((B - T) * v) / max;
+  for (const tv of (o.ticks || []).filter((v) => v <= max)) { el('line', { x1: L, x2: R, y1: y(tv), y2: y(tv), stroke: '#2c3545' }, svg); el('text', { x: L - 8, y: y(tv) + 4, fill: '#717d8e', 'font-size': 13, 'text-anchor': 'end' }, svg, tv); }
+  if (o.unit) el('text', { x: 0, y: T - 8, fill: '#717d8e', 'font-size': 13 }, svg, o.unit);
+  const gw = (R - L) / groups.length, bw = Math.min(o.bw || 60, (gw - 30) / groups[0].bars.length);
+  groups.forEach((g, gi) => {
+    const x0 = L + gi * gw + (gw - bw * g.bars.length) / 2;
+    g.bars.forEach((b, bi) => {
+      const x = x0 + bi * bw + 3, t0 = (o.t0 || 0.8) + gi * 0.35 + bi * 0.08;
+      el('rect', { x, width: bw - 6, y: B, height: 0, rx: 3, fill: b.color, 'data-grow': t0, 'data-y0': B, 'data-y1': y(b.v) }, svg);
+      el('text', { x: x + (bw - 6) / 2, y: y(b.v) - 7, fill: b.hi ? '#f3f5f8' : '#a9b3c2', 'font-size': b.hi ? 16 : 13, 'font-weight': b.hi ? 750 : 500, 'text-anchor': 'middle', 'data-in': t0 + 0.6 }, svg, b.label ?? fmt(b.v));
+    });
+    el('text', { x: L + gi * gw + gw / 2, y: B + 24, fill: '#f3f5f8', 'font-size': 17, 'font-weight': 650, 'text-anchor': 'middle' }, svg, g.label);
+    if (g.note) el('text', { x: L + gi * gw + gw / 2, y: B + 42, fill: '#e2701c', 'font-size': 15, 'font-weight': 700, 'text-anchor': 'middle', 'data-in': (o.t0 || 0.8) + gi * 0.35 + 1.0 }, svg, g.note);
+  });
+  el('line', { x1: L, x2: R, y1: B, y2: B, stroke: '#56606f' }, svg);
+}
+
+function lineChart(svg, series, o) {
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+  const L = 64, B = H - 50, T = 24, R = W - 110;
+  const xs = o.xs, x = (i) => L + ((R - L) * i) / (xs.length - 1), y = (v) => B - ((B - T) * (v - o.min)) / (o.max - o.min);
+  for (const tv of o.ticks) { el('line', { x1: L, x2: R, y1: y(tv), y2: y(tv), stroke: '#2c3545' }, svg); el('text', { x: L - 8, y: y(tv) + 4, fill: '#717d8e', 'font-size': 13, 'text-anchor': 'end' }, svg, tv + '×'); }
+  xs.forEach((v, i) => el('text', { x: x(i), y: B + 22, fill: '#a9b3c2', 'font-size': 14, 'text-anchor': 'middle' }, svg, v));
+  el('text', { x: (L + R) / 2, y: B + 44, fill: '#717d8e', 'font-size': 14, 'text-anchor': 'middle' }, svg, o.xlabel);
+  el('text', { x: 0, y: T - 10, fill: '#717d8e', 'font-size': 13 }, svg, o.ylabel);
+  el('line', { x1: L, x2: R, y1: y(1), y2: y(1), stroke: '#8d96a3', 'stroke-dasharray': '5 5' }, svg);
+  el('text', { x: R, y: y(1) - 6, fill: '#8d96a3', 'font-size': 13, 'text-anchor': 'end' }, svg, 'best baseline = 1×');
+  series.forEach((s, si) => {
+    const d = s.v.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ');
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 4, 'data-draw': `${0.8 + si * 0.5},1.6` }, svg);
+    s.v.forEach((v, i) => el('circle', { cx: x(i), cy: y(v), r: 5, fill: s.color, 'data-in': 0.8 + si * 0.5 + (1.6 * i) / (s.v.length - 1) }, svg));
+    el('text', { x: x(s.v.length - 1) + 8, y: y(s.v[s.v.length - 1]) + 5, fill: s.color, 'font-size': 15, 'font-weight': 700, 'data-in': 2.4 + si * 0.5 }, svg, `${s.name} ${s.v[s.v.length - 1].toFixed(1)}×`);
+  });
+}
+
+function build() {
+  const D = DATA;
+  if (D.thru) {
+    const cols = ['#3b7bff', '#8d96a3', '#b9a07a', '#6f8f7f', '#8fb3a0'];
+    if (D.names) $('#thruLegend').innerHTML = D.names.map((n, i) => `<span><i style="background:${cols[i]}"></i>${n}</span>`).join('');
+    barChart($('#thruChart'), D.thru.map((f) => ({ label: f.family, note: `${f.ratio.toFixed(1)}× best ${D.tuned ? "tuned " : ""}baseline`,
+      bars: f.values.map((v, i) => ({ v, color: cols[i], hi: i === 0 })) })), { ticks: [0, 10, 20, 30, 40, 50], unit: 'orders / robot-h', bw: D.thru[0].values.length > 4 ? 58 : 70, t0: 0.9 });
+  }
+  if (D.collOn) barChart($('#collOn'), D.collOn.map((f) => ({ label: f.family, bars: [{ v: f.ppo, color: '#3b7bff', hi: true, label: f.ppo.toFixed(2) }, { v: f.base, color: '#6f8f7f', label: f.base.toFixed(2) }] })),
+    (() => { const m = Math.max(...D.collOn.map((f) => Math.max(f.ppo, f.base))); const st = m < 0.25 ? 0.05 : m < 1 ? 0.25 : 0.5;
+      const max = Math.max(st * 4, m * 1.25) * 1.08; return { ticks: Array.from({ length: Math.floor(max / st) + 1 }, (_, i) => +(i * st).toFixed(2)), max, unit: 'per robot-h', bw: 60, t0: 0.9 }; })());
+  if (D.collOff) barChart($('#collOff'), D.collOff.map((f) => { const last = f.v4 ?? f.v3; return { label: f.family, note: `${(f.v2 / last).toFixed(0)}× fewer than v2`,
+    bars: [{ v: f.v2, color: '#6b7480', label: f.v2.toFixed(0) }, { v: f.v3, color: f.v4 != null ? '#c9956a' : '#e2701c', hi: f.v4 == null, label: f.v3.toFixed(1) }]
+      .concat(f.v4 != null ? [{ v: f.v4, color: '#e2701c', hi: true, label: f.v4.toFixed(1) }] : []) }; }),
+    { ticks: [0, 50, 100, 150], max: 170, unit: 'per robot-h', bw: 46, t0: 2.8 });
+  if (D.limits) $('#limits').innerHTML = D.limits.map((h, i) => `<li data-in="${0.6 + 0.6 * i}">${h}</li>`).join('');
+  if (D.thruFoot) $('[data-s=thru] .foot').textContent = D.thruFoot;
+  if (D.scale) {
+    lineChart($('#scaleChart'), [{ name: '2D', v: D.scale.d2, color: '#45c07a' }, { name: '2.5D', v: D.scale.d25, color: '#3b7bff' }],
+      { xs: D.scale.robots, min: 0.8, max: 3.6, ticks: [1, 1.5, 2, 2.5, 3, 3.5], xlabel: 'robots per map', ylabel: 'orders / robot-h vs best baseline' });
+    $('#r40').textContent = `${Math.min(...[D.scale.d2.at(-1), D.scale.d25.at(-1)]).toFixed(1)}–${Math.max(D.scale.d2.at(-1), D.scale.d25.at(-1)).toFixed(1)}×`;
+  }
+  if (D.audit) {
+    const n = $$('[data-count]', $('[data-s=audit]'));
+    n[0].dataset.to = D.audit.before; n[1].dataset.to = D.audit.after;
+    $('#auditNote').textContent = D.audit.note || '';
+  }
+  // cache path lengths for draw-on
+  for (const p of $$('[data-draw]')) { const len = p.getTotalLength ? p.getTotalLength() : 0; p.dataset.len = len; p.style.strokeDasharray = `${len} ${len}`; }
+}
+
+window.slideAt = function (t) {
+  for (const e of $$('section.on [data-in]')) { const u = ease((t - +e.dataset.in) / 0.5); e.style.opacity = u; if (e.tagName !== 'g' && e.tagName !== 'text' && e.tagName !== 'circle' && e.tagName !== 'line' && e.tagName !== 'rect') e.style.transform = `translateY(${(1 - u) * 14}px)`; }
+  for (const e of $$('section.on [data-draw]')) { const [t0, d] = e.dataset.draw.split(',').map(Number); const len = +e.dataset.len; const u = ease((t - t0) / d);
+    e.style.strokeDashoffset = len * (1 - u); if (e.getAttribute('stroke-dasharray') && !e.dataset.keepDash) { /* dotted paths: reveal with a mask-like dash */ } }
+  for (const e of $$('section.on [data-grow]')) { const u = ease((t - +e.dataset.grow) / 0.9); const y0 = +e.dataset.y0, y1 = +e.dataset.y1; const y = y0 + (y1 - y0) * u; e.setAttribute('y', Math.min(y, y0)); e.setAttribute('height', Math.abs(y0 - y)); }
+  for (const e of $$('section.on [data-count]')) { const u = ease((t - +e.dataset.count) / 1.2); e.textContent = Math.round(+e.dataset.to * u).toLocaleString('en-US'); }
+  for (const e of $$('section.on [data-lift]')) { const [t0, d, dy] = e.dataset.lift.split(',').map(Number); const u = ease((t - t0) / d); e.setAttribute('transform', `translate(0,${dy * u})`); }
+  const fk = $('section.on #fkicon');
+  if (fk) { // docking animation: route (1.6-4.0 s), straight in (4.6-5.6), out (6.6-7.6)
+    const route = $('#route'), L = route.getTotalLength();
+    let px, py, ang = -90;
+    if (t < 4.6) { const u = ease((t - 1.6) / 2.4); const p = route.getPointAtLength(L * u), q = route.getPointAtLength(Math.min(L, L * u + 2)); px = p.x; py = p.y; ang = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI; if (u >= 1) ang = -90; }
+    else if (t < 6.6) { const u = ease((t - 4.6) / 1.0); px = 350; py = 250 - 100 * u; }
+    else { const u = ease((t - 6.6) / 1.0); px = 350; py = 150 + 100 * u; }
+    fk.setAttribute('transform', `translate(${px},${py}) rotate(${ang + 90})`);
+    fk.style.opacity = t < 1.6 ? 0 : 1;
+  }
+};
+
+const id = (new URLSearchParams(location.hash.slice(1))).get('s') || 'problem';
+$(`section[data-s="${id}"]`).classList.add('on');
+for (const img of $$('img')) img.src = img.getAttribute('src').replace('IMG/', DATA.img || 'IMG/');
+build();
+window.slideAt(0);
+window.slideReady = Promise.all($$('section.on img').map((i) => (i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))));
+</script>
+</body></html>

@@ -1,0 +1,43 @@
+{
+ "case": {
+  "ctrls": "policy",
+  "env": {
+   "GIGALOG_ASSIST": "1",
+   "GIGALOG_CAUTION": "0.3",
+   "GIGALOG_SHIELD": "1",
+   "GIGALOG_TEMP": "0.7"
+  },
+  "episodes": 1,
+  "families": "yard",
+  "maps": 2,
+  "mode": 1
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "machine": "x86_64"
+ },
+ "results": {
+  "yard/policy": {
+   "coll": 0.0,
+   "coll_agent": 0.0,
+   "coll_ovh": 0.0,
+   "coll_ped": 0.0,
+   "coll_rack": 0.0,
+   "coll_static": 0.0,
+   "episodes": 2.0,
+   "fork_orders": 15.0,
+   "fork_steps": 12000.0,
+   "highload": 3.0,
+   "mindped_n": 31200.0,
+   "mindped_sum": 145528.77977985144,
+   "orders": 76.0,
+   "pedviol": 0.0,
+   "picks": 93.0,
+   "reward": 332.0116375897778,
+   "robsteps": 31200.0,
+   "shield": 5264.0,
+   "stuck": 1806.0
+  }
+ }
+}

@@ -1,0 +1,17 @@
+# pre-commit hooks: pip install pre-commit && pre-commit install
+# Same checks as `make lint` and the CI lint job; versions are pinned to the ones CI uses.
+# clang-format reads the style from .clang-format at the repo root.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v18.1.3
+    hooks:
+      - id: clang-format
+        types_or: [c]
+        files: ^csrc/

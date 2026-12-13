@@ -1,0 +1,71 @@
+# Example hall: rack rows with a cross aisle, a mezzanine with conveyor ends, ducts and a pipe bridge,
+# a dock strip, a walkway. Robots start in the aisles; forklifts can also start at fixed points by the docks.
+# Format: docs/LAYOUTS.md. Positions in m (x to the right, y down the map), heights in m.
+name: demo_hall
+description: 46 x 38 m warehouse hall, 3 rack rows (single-deep + 2 back-to-back), 8 dock spots
+family: hall
+size: [46, 38]
+fleet: {amr: 6, forklift: 4, person: 3}
+
+zones:
+  - {type: indoor, rect: [0, 0, 46, 38]}
+  - {type: walkway, rect: [0.3, 0.3, 1.5, 37.7]}       # along the left wall; people prefer walkways
+  - {type: apron, rect: [2, 35.5, 44, 37.7]}            # dock apron
+
+walls:                                                   # 8 m high, 0.3 m thick (defaults)
+  - {from: [0, 0], to: [46, 0]}
+  - {from: [0, 37.7], to: [46, 37.7]}
+  - {from: [0, 0.3], to: [0, 37.7]}
+  - {from: [45.7, 0.3], to: [45.7, 37.7]}
+
+obstacles:
+  - {kind: column, rect: [35.2, 5.8, 35.5, 6.1], height: 2.6}      # mezzanine columns
+  - {kind: column, rect: [45.2, 5.8, 45.5, 6.1], height: 2.6}
+  - {kind: conveyor, rect: [37.6, 0.3, 38.4, 1.9], height: 0.9}
+  - {kind: conveyor, rect: [40.6, 0.3, 41.4, 1.9], height: 0.9}
+  - {kind: conveyor, rect: [43.6, 0.3, 44.4, 1.9], height: 0.9}
+
+overhead:                                                # only matters in 2.5D (masts, raised loads)
+  - {kind: mezzanine, rect: [35, 0.3, 45.7, 6.3], bottom: 2.6, top: 2.9}
+  - {kind: duct, rect: [22, 11.7, 26.6, 12.2], bottom: 2.9, top: 3.35}
+  - {kind: duct, rect: [22, 20.1, 26.6, 20.6], bottom: 3.1, top: 3.55}
+  - {kind: pipe_bridge, rect: [1.6, 7.3, 16, 7.7], bottom: 3.4, top: 3.8}
+
+stations:                                                # dock spots (forklifts drive down into them) ...
+  - {at: [9, 36.7], heading: down}
+  - {at: [11, 36.7], heading: down}
+  - {at: [17, 36.7], heading: down}
+  - {at: [19, 36.7], heading: down}
+  - {at: [27, 36.7], heading: down}
+  - {at: [29, 36.7], heading: down}
+  - {at: [35, 36.7], heading: down}
+  - {at: [37, 36.7], heading: down}
+  - {at: [38, 2.7], heading: up}                         # ... and conveyor ends under the mezzanine
+  - {at: [41, 2.7], heading: up}
+  - {at: [44, 2.7], heading: up}
+
+racks:                                                   # 5.6-6 m aisles: narrower ones block docking forklifts
+  - {rect: [6, 10.5, 22, 11.7], levels: [0, 1.5, 3.0], faces: [bottom]}            # single-deep: one face
+  - {rect: [26.6, 10.5, 42, 11.7], levels: [0, 1.5, 3.0], faces: [bottom]}
+  - {rect: [6, 17.7, 22, 20.1], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}  # back-to-back
+  - {rect: [26.6, 17.7, 42, 20.1], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+  - {rect: [6, 26.1, 22, 28.5], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom], level: top}
+  - rect: [26.6, 26.1, 42, 28.5]
+    levels: [0, 1.6, 3.2, 4.8]
+    slots:                                               # explicit slots instead of one per bay
+      - {at: [30, 26.7], face: top, level: 1}
+      - {at: [36, 26.7], face: top, level: 2}
+      - {at: [30, 27.9], face: bottom, level: 0}
+      - {at: [36, 27.9], face: bottom, level: 3}
+
+spawn_zones:
+  - {rect: [3, 12.5, 44, 17], types: [amr, forklift]}    # first aisle
+  - {rect: [3, 29.5, 44, 34], types: [amr, forklift]}    # last aisle
+spawn_points:
+  - {at: [4, 33], heading: right, types: [forklift]}
+  - {at: [42, 33], heading: left, types: [forklift]}
+
+person_goals:                                            # people walk between these areas
+  - {rect: [0.3, 0.3, 1.5, 37.7]}
+  - {rect: [2, 35.5, 44, 37.5]}
+  - {rect: [22, 6.5, 26.6, 34]}

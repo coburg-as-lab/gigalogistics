@@ -1,0 +1,28 @@
+# The smallest useful layout: a 30 x 20 m hall with one back-to-back rack row and four dock spots.
+# Format: docs/LAYOUTS.md. Positions in m (x to the right, y down the map), heights in m.
+name: minimal
+family: hall                       # hall | yard | site
+size: [30, 20]                     # width, height (at most 96 x 64)
+fleet: {amr: 2, forklift: 2, person: 1}
+
+zones:                             # later zones overwrite earlier ones
+  - {type: indoor, rect: [0, 0, 30, 20]}
+  - {type: walkway, rect: [0.3, 0.3, 1.5, 19.7]}
+
+walls:                             # from/to give one edge; the wall extends by `thickness` toward +y / +x
+  - {from: [0, 0], to: [30, 0]}
+  - {from: [0, 19.7], to: [30, 19.7]}
+  - {from: [0, 0.3], to: [0, 19.7]}
+  - {from: [29.7, 0.3], to: [29.7, 19.7]}
+
+racks:                             # one station per bay (2.7 m) on each listed face, levels cycling
+  - {rect: [5, 7.6, 25, 10], levels: [0, 1.5, 3.0], faces: [top, bottom]}
+
+stations:                          # floor pallet spots; heading = direction the forklift drives in
+  - {at: [8, 18.7], heading: down}
+  - {at: [12, 18.7], heading: down}
+  - {at: [18, 18.7], heading: down}
+  - {at: [22, 18.7], heading: down}
+
+spawn_zones:                       # robots start here (random free cell at every reset)
+  - {rect: [3, 2, 27, 6], types: [amr, forklift]}

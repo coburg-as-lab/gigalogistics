@@ -1,0 +1,15 @@
+{
+  "name": "gigalogistics-viewer",
+  "version": "1.0.0",
+  "description": "Self-contained 3D/2D replay viewer for GigaLogistics",
+  "main": "src/main.js",
+  "scripts": {
+    "sample": "python3 make_sample.py && python3 build.py sample_replay.json -o out/sample.html --title 'Sample site'"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true
+}

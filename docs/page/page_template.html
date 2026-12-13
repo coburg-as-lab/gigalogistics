@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GigaLogistics prototype</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<style>
+/* lab report from a control room: sober, numbers first; steel panel, black ink, alarm red only for collisions */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1d2124);--ink:light-dark(#0b0d0e,#eef1f3);--mute:light-dark(#4b5563,#a3acb5);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--blue:light-dark(#1d4ed8,#6b9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.3vw,40px);line-height:1.05;font-weight:700}
+h2{font-size:24px;line-height:1.15;font-weight:600}
+h3{font-size:18px;font-weight:600}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--mute)}
+.hero{background:var(--panel)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:center}
+.kick{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:10px}
+.lede{font-size:17px;margin:14px 0 22px;max-width:62ch}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.readout div{background:var(--card);padding:14px 14px 12px}
+.readout b{display:block;font:700 clamp(24px,3vw,36px)/1.05 "Inter Tight",Inter,sans-serif;white-space:nowrap}
+.readout span{font-size:13px;color:var(--mute)}
+figure{margin:0}
+.shot,.vid,.gal figure{border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--card)}
+.shot img,.gal img{display:block;width:100%;height:auto}
+.vid video{display:block;width:100%;height:auto;background:#000}
+figcaption{font-size:13px;color:var(--mute);padding:8px 12px}
+figcaption b{color:var(--ink);font-weight:600}
+.vids{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin-top:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);margin-top:18px}
+.two ul{margin:8px 0 0;padding-left:20px}.two li{margin:4px 0}
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.player{display:block;text-decoration:none;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:16px 18px}
+.player:hover,.player:focus-visible{border-color:var(--blue);outline:none}
+.player p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.player .go{display:inline-block;margin-top:10px;font-weight:600;color:var(--blue);font-size:15px}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.scroll{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-size:13px;color:var(--mute);font-weight:600;white-space:normal}
+td.fam{font-weight:600}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0;max-width:85ch}
+.panel{background:var(--panel)}
+.curves img{display:block;width:100%;height:auto;background:#fff;border-radius:10px;border:2px solid var(--line);margin-top:16px}
+@media(max-width:860px){.hero .wrap,.two{grid-template-columns:1fr}.players{grid-template-columns:1fr}.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .cmpgrid{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+  .cmpgrid figure.lead{grid-column:1/-1}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <div class="kick">GigaLogistics · rebuilt 5 Dec 2026 · v4, 12 Dec</div>
+      <h1>{{HEADLINE}}</h1>
+      <p class="lede">{{LEDE}}</p>
+      <div class="readout">
+        <div><b>{{R1}}</b><span>{{R1L}}</span></div>
+        <div><b>{{R2}}</b><span>{{R2L}}</span></div>
+        <div><b>{{R3}}</b><span>{{R3L}}</span></div>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="{{HERO_IMG}}" alt="{{HERO_ALT}}" width="1600" height="900">
+      <figcaption>{{HERO_CAP}}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Side by side, from above</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{CMP_NOTE}}</p>
+    <div class="vids cmpgrid">
+      {{COMPARISON}}
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>3D footage</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:80ch">Rendered from evaluation replays on held-out maps. Comparisons show the same map, seed and camera for both controllers, in sync: PPO self-play on the left, the fleet-manager baseline on the right.</p>
+    <div class="vids">
+      {{VIDEOS}}
+    </div>
+  </div>
+</section>
+
+<section class="band panel">
+  <div class="wrap">
+    <h2>Phase 1 · 2D: results by map family</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{P1_NOTE}}</p>
+    <div class="scroll">{{TABLE_P1}}</div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Phase 3 · 2.5D: forks at height, obstacles at height</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{P3_NOTE}}</p>
+    <div class="scroll">{{TABLE_P3}}</div>
+    <div class="gal">{{GALLERY}}</div>
+  </div>
+</section>
+
+<section class="band panel">
+  <div class="wrap">
+    <h2>Safe without the shield</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{SAFETY_NOTE}}</p>
+    <div class="scroll">{{TABLE_SAFETY}}</div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Forks are solid</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{FORKS_NOTE}}</p>
+  </div>
+</section>
+
+<section class="band panel">
+  <div class="wrap">
+    <h2>Docking precision and fleet size</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{DOCK_NOTE}}</p>
+    <p class="muted" style="margin:10px 0 0;max-width:85ch">{{SCALE_NOTE}}</p>
+  </div>
+</section>
+
+<section class="band panel">
+  <div class="wrap">
+    <h2>Watch the replays</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:80ch">Each player holds both controllers on the same map and seed (switch at the top). Orbit, top, follow and chase cameras; click a robot for its speed, load, task and fork height; a 2D switch is included.</p>
+    <div class="players">{{PLAYERS}}</div>
+  </div>
+</section>
+
+<section class="band curves">
+  <div class="wrap">
+    <h2>Training</h2>
+    <p class="muted" style="margin:6px 0 0;max-width:85ch">{{TRAIN_NOTE}}</p>
+    {{CURVES}}
+    <div class="two">
+      <div>
+        <h3>What is simulated</h3>
+        <ul>{{SIMULATED}}</ul>
+      </div>
+      <div>
+        <h3>What it is not yet</h3>
+        <ul>{{NOT_YET}}</ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band panel">
+  <div class="wrap">
+    <h2>Baselines</h2>
+    <div class="two">
+      <div><ul>{{BASELINES}}</ul></div>
+      <div><p class="note" style="margin-top:8px">{{CODE_NOTE}}</p></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

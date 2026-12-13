@@ -1,0 +1,39 @@
+{
+ "case": {
+  "ckpt": "@TINY",
+  "ctrls": "policy",
+  "env": {},
+  "episodes": 1,
+  "families": "hall",
+  "maps": 1,
+  "mode": 1
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "machine": "x86_64"
+ },
+ "results": {
+  "hall/policy": {
+   "coll": 372.0,
+   "coll_agent": 107.0,
+   "coll_ovh": 0.0,
+   "coll_ped": 5.0,
+   "coll_rack": 160.0,
+   "coll_static": 100.0,
+   "episodes": 1.0,
+   "fork_orders": 0.0,
+   "fork_steps": 6000.0,
+   "highload": 0.0,
+   "mindped_n": 15600.0,
+   "mindped_sum": 71151.42683464289,
+   "orders": 1.0,
+   "pedviol": 111.0,
+   "picks": 3.0,
+   "reward": -638.2959356140345,
+   "robsteps": 15600.0,
+   "shield": 0.0,
+   "stuck": 0.0
+  }
+ }
+}

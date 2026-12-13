@@ -1,0 +1,92 @@
+# GigaLogistics: batched C simulator + PPO for multi-agent intralogistics.
+#
+# Supported install: editable, from a source checkout:   pip install -e ".[dev]"
+# The C core is not compiled by pip. gigalog/env.py builds csrc/libgigalog.so (gcc + OpenMP) on first
+# import from <repo root>/csrc, next to the gigalog/ package, and rebuilds it when a source is newer.
+# A regular (non-editable) wheel would not contain csrc/ at that location, so it is not supported.
+# Set GIGALOG_LIB to use a prebuilt library instead.
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gigalog"
+version = "0.5.0"
+description = "GigaLogistics: multi-agent intralogistics simulator (AMRs, forklifts, people) with self-play PPO and classical baselines"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "torch",
+    "matplotlib",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+gym = ["gymnasium"]
+pettingzoo = ["pettingzoo"]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "pre-commit"]
+
+[project.scripts]
+gigalog = "gigalog.cli:main"
+
+[tool.setuptools]
+packages = ["gigalog"]
+
+[tool.setuptools.package-data]
+gigalog = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: takes more than about 3 s on one thread (deselect with -m 'not slow')",
+    "needs_ckpt: needs the final checkpoints (GIGALOG_CKPT_DIR or runs/); skipped when they are missing",
+]
+
+[tool.coverage.run]
+source = ["gigalog"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+# viewer/node_modules is third-party.
+extend-exclude = ["viewer/node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = [
+    "E741",    # `l`, `I`, `O` are fine in short numeric loops
+    "N802",    # setters mirror the C API names (sim_set_*), keep them as they are
+    "N803",    # math-style argument names (W, H, N, T) follow the notation of the C core
+    "N806",    # math-style local names (N, T, M, W, H) in numeric code
+    "N812",    # `import ctypes as C` is the conventional short alias in env.py
+    "N817",    # `import blparams as B` style module aliases
+    "SIM108",  # ternaries are not always clearer than an if/else block
+    "RUF001",  # the "·" separator in titles and labels is intentional
+    "RUF002",
+    "RUF003",
+    "RUF005",  # `[a] + b` reads fine for short lists; unpacking is not clearer here
+    "RUF046",  # int(round(x)): round() of a numpy scalar is not guaranteed to return a Python int
+]
+
+[tool.ruff.lint.per-file-ignores]
+# One-off report generators with long HTML / prose strings.
+"viewer/explainer/*.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gigalog"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+files = ["gigalog"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["gymnasium.*", "pettingzoo.*", "matplotlib.*", "yaml.*"]
+ignore_missing_imports = true

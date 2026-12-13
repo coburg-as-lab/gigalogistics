@@ -1,0 +1,19 @@
+# clang-format (18) style for the C core. Run: clang-format -i csrc/gigalog.c csrc/*/*.h
+# LLVM base, 4-space indent, 120 columns; short `if`/loops may stay on one line as in the original code.
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 120
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Empty
+AlignConsecutiveMacros: Consecutive
+AlignTrailingComments: true
+SpacesBeforeTrailingComments: 2
+PointerAlignment: Right
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: true
+BreakBeforeBraces: Attach
+IndentCaseLabels: true

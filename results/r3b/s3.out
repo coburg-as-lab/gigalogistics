@@ -1,0 +1,3 @@
+hall  policy         orders/rh   36.6  coll/rh  0.87  coll/1k   23.7  ped-coll/rh 0.07  ovh/rh 0.00  rack/rh 0.00  pedviol/rh   4.6  stuck  0.3%  highload  0.1%  (33s)
+yard  policy         orders/rh   33.4  coll/rh  0.41  coll/1k   12.2  ped-coll/rh 0.02  ovh/rh 0.00  rack/rh 0.00  pedviol/rh   4.3  stuck  0.2%  highload  0.1%  (35s)
+site  policy         orders/rh   34.5  coll/rh  0.38  coll/1k   11.1  ped-coll/rh 0.05  ovh/rh 0.00  rack/rh 0.00  pedviol/rh   3.7  stuck  0.1%  highload  0.1%  (37s)

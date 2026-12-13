@@ -1,0 +1,98 @@
+# Example site: a hall (left) joined to a yard (right) by two gates with lintels. Each part is an `area`;
+# sections inside an area are built in the order written (this fixes the order of the stations).
+# Format: docs/LAYOUTS.md. Positions in m (x to the right, y down the map), heights in m.
+name: demo_site
+description: 90 x 50 m site, 40 m hall + 50 m yard, gates with 3.5 m lintels
+family: site
+size: [90, 50]
+fleet: {amr: 8, forklift: 5, person: 4}
+
+areas:
+  - name: hall
+    zones:
+      - {type: indoor, rect: [0, 0, 40, 50]}
+      - {type: walkway, rect: [0.3, 0.3, 1.5, 49.7]}
+      - {type: apron, rect: [2, 47.5, 38, 49.7]}
+    walls:
+      - {from: [0, 0], to: [40, 0]}
+      - {from: [0, 49.7], to: [40, 49.7]}
+      - {from: [0, 0.3], to: [0, 49.7]}
+      - from: [39.7, 0.3]                                 # the wall to the yard, two gates
+        to: [39.7, 49.7]
+        gates: [{at: 15, width: 4, lintel: 3.5}, {at: 36, width: 4, lintel: 3.5}]
+    overhead:
+      - {kind: mezzanine, rect: [16.8, 0.3, 25.8, 6], bottom: 2.7, top: 3.0}
+      - {kind: duct, rect: [17.4, 13.7, 22, 14.2], bottom: 3.0, top: 3.45}
+    obstacles:
+      - {kind: column, rect: [17, 5.5, 17.3, 5.8], height: 2.7}
+      - {kind: column, rect: [25.3, 5.5, 25.6, 5.8], height: 2.7}
+      - {kind: conveyor, rect: [18.6, 0.3, 19.4, 1.9], height: 0.9}
+      - {kind: conveyor, rect: [22.6, 0.3, 23.4, 1.9], height: 0.9}
+    stations:
+      - {at: [19, 2.7], heading: up}
+      - {at: [23, 2.7], heading: up}
+      - {at: [8, 48.7], heading: down}
+      - {at: [10, 48.7], heading: down}
+      - {at: [20, 48.7], heading: down}
+      - {at: [22, 48.7], heading: down}
+      - {at: [30, 48.7], heading: down}
+      - {at: [32, 48.7], heading: down}
+    racks:
+      - {rect: [4, 12.5, 17.4, 13.7], levels: [0, 1.5, 3.0], faces: [bottom]}
+      - {rect: [22, 12.5, 35.5, 13.7], levels: [0, 1.5, 3.0], faces: [bottom]}
+      - {rect: [4, 19.7, 17.4, 22.1], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+      - {rect: [22, 19.7, 35.5, 22.1], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+      - {rect: [4, 28.1, 17.4, 30.5], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+      - {rect: [22, 28.1, 35.5, 30.5], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+      - {rect: [4, 36.5, 17.4, 38.9], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+      - {rect: [22, 36.5, 35.5, 38.9], levels: [0, 1.6, 3.2, 4.8], faces: [top, bottom]}
+    spawn_zones:
+      - {rect: [3, 14.5, 37, 18.8], types: [amr, forklift]}
+      - {rect: [3, 39.8, 37, 45.5], types: [amr, forklift]}
+
+  - name: yard
+    zones:
+      - {type: outdoor, rect: [40, 0, 90, 50]}
+      - {type: apron, rect: [56, 12.75, 87.5, 16.75]}
+      - {type: walkway, rect: [40.2, 1, 41.4, 49]}           # in front of the gates
+      - {type: walkway, rect: [41.4, 47.6, 89.85, 48.8]}
+    walls:
+      - {kind: fence, from: [40, 0], to: [90, 0]}
+      - {kind: fence, from: [89.85, 0.15], to: [89.85, 50]}
+      - {kind: fence, from: [40, 49.85], to: [89.85, 49.85], gates: [{at: 65, width: 6}]}
+    trailers:
+      - {door: [58.1, 12.75], face: bottom, length: 12}
+      - {door: [62.3, 12.75], face: bottom, length: 12}
+      - {door: [66.5, 12.75], face: bottom, length: 12}
+      - {door: [70.7, 12.75], face: bottom, length: 12}
+      - {door: [74.9, 12.75], face: bottom, length: 12}
+      - {door: [79.1, 12.75], face: bottom, length: 12}
+      - {door: [83.3, 12.75], face: bottom, length: 12}
+    overhead:
+      - {kind: canopy, rect: [56, 11.75, 87.5, 15.25], bottom: 4.8, top: 5.6}
+    block_stacks:
+      - {at: [46, 20], size: [2.6, 2.4], layers: 2}
+      - {at: [49.6, 20], size: [2.6, 2.4], layers: 3}
+      - {at: [53.2, 20], size: [2.6, 2.4], layers: 1}
+      - {at: [46, 26.4], size: [2.6, 2.4], layers: 1}
+      - {at: [49.6, 26.4], size: [2.6, 2.4], layers: 2}
+      - {at: [53.2, 26.4], size: [2.6, 2.4], layers: 3}
+    obstacles:
+      - {kind: container, rect: [82, 40, 88, 42.4], height: 2.6}
+    stations:
+      - {at: [60.2, 15.95], heading: up}
+      - {at: [64.4, 15.95], heading: up}
+      - {at: [68.6, 15.95], heading: up}
+      - {at: [72.8, 15.95], heading: up}
+      - {at: [48, 44], heading: down}
+      - {at: [56, 44], heading: down}
+      - {at: [64, 44], heading: down}
+      - {at: [72, 44], heading: down}
+    spawn_zones:
+      - {rect: [44, 34, 86, 40], types: [amr, forklift]}
+
+person_goals:
+  - {rect: [0.3, 0.3, 1.5, 49.7]}
+  - {rect: [2, 47.5, 38, 49.5]}
+  - {rect: [40.2, 1, 41.4, 49]}
+  - {rect: [41.4, 46, 89.85, 48.8]}

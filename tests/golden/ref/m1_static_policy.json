@@ -1,0 +1,63 @@
+{
+ "case": {
+  "ctrls": "policy",
+  "env": {
+   "GIGALOG_ASSIST": "1",
+   "GIGALOG_SHIELD": "1",
+   "GIGALOG_STATIC_ONLY": "1"
+  },
+  "episodes": 1,
+  "families": "yard,site",
+  "maps": 2,
+  "mode": 1
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "machine": "x86_64"
+ },
+ "results": {
+  "site/policy": {
+   "coll": 4.0,
+   "coll_agent": 4.0,
+   "coll_ovh": 0.0,
+   "coll_ped": 0.0,
+   "coll_rack": 0.0,
+   "coll_static": 0.0,
+   "episodes": 2.0,
+   "fork_orders": 20.0,
+   "fork_steps": 12000.0,
+   "highload": 126.0,
+   "mindped_n": 31200.0,
+   "mindped_sum": 150639.19068151712,
+   "orders": 80.0,
+   "pedviol": 69.0,
+   "picks": 90.0,
+   "reward": 532.8222512137145,
+   "robsteps": 31200.0,
+   "shield": 0.0,
+   "stuck": 0.0
+  },
+  "yard/policy": {
+   "coll": 0.0,
+   "coll_agent": 0.0,
+   "coll_ovh": 0.0,
+   "coll_ped": 0.0,
+   "coll_rack": 0.0,
+   "coll_static": 0.0,
+   "episodes": 2.0,
+   "fork_orders": 17.0,
+   "fork_steps": 12000.0,
+   "highload": 184.0,
+   "mindped_n": 31200.0,
+   "mindped_sum": 143587.75803685188,
+   "orders": 77.0,
+   "pedviol": 46.0,
+   "picks": 98.0,
+   "reward": 348.827746801544,
+   "robsteps": 31200.0,
+   "shield": 0.0,
+   "stuck": 10.0
+  }
+ }
+}

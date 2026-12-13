@@ -1,0 +1,69 @@
+# Example yard: a fenced outdoor yard with trailers at a covered dock apron, block-stack rows,
+# a pipe bridge on columns, a container, marshalling spots and a walkway along the gate fence.
+# Format: docs/LAYOUTS.md. Positions in m (x to the right, y down the map), heights in m.
+name: demo_yard
+description: 52 x 42 m outdoor yard, 6 trailers, 2 block-stack rows, marshalling area
+family: yard
+size: [52, 42]
+fleet: {amr: 5, forklift: 5, person: 3}
+
+zones:
+  - {type: outdoor, rect: [0, 0, 52, 42]}
+  - {type: apron, rect: [22, 12.75, 49.5, 16.75]}
+  - {type: walkway, rect: [0.15, 39.8, 51.85, 41]}
+
+walls:                                                   # fences: 2 m high, 0.15 m thick
+  - {kind: fence, from: [0, 0], to: [52, 0]}
+  - {kind: fence, from: [0, 0.15], to: [0, 42]}
+  - {kind: fence, from: [51.85, 0.15], to: [51.85, 42]}
+  - {kind: fence, from: [0.15, 41.85], to: [51.85, 41.85], gates: [{at: 26, width: 6}]}   # open gate
+
+trailers:                                                # doors face down (+y); the station is on the bed
+  - {door: [24.1, 12.75], face: bottom, length: 12}
+  - {door: [28.3, 12.75], face: bottom, length: 12}
+  - {door: [32.5, 12.75], face: bottom, length: 12}
+  - {door: [36.7, 12.75], face: bottom, length: 12}
+  - {door: [40.9, 12.75], face: bottom, length: 12, bed: 1.1}
+  - {door: [45.1, 12.75], face: bottom, length: 12}
+
+overhead:
+  - {kind: canopy, rect: [22, 11.75, 49.5, 15.25], bottom: 4.8, top: 5.6}
+  - {kind: pipe_bridge, rect: [1, 33, 23, 33.6], bottom: 3.5, top: 4.0}
+
+obstacles:
+  - {kind: column, rect: [1, 32.9, 1.4, 33.7], height: 3.5}
+  - {kind: column, rect: [22.6, 32.9, 23, 33.7], height: 3.5}
+  - {kind: container, rect: [44, 33, 50, 35.4], height: 2.6}
+  - {kind: pole, rect: [13, 38.8, 13.3, 39.1], height: 8}
+  - {kind: pole, rect: [39, 38.8, 39.3, 39.1], height: 8}
+
+block_stacks:                                            # picked from the front face, top pallet
+  - {at: [4, 18], size: [2.6, 2.4], layers: 1, face: bottom}
+  - {at: [7.6, 18], size: [2.6, 2.4], layers: 2, face: bottom}
+  - {at: [11.2, 18], size: [2.6, 2.4], layers: 3, face: bottom}
+  - {at: [14.8, 18], size: [2.6, 2.4], layers: 2, face: bottom}
+  - {at: [18.4, 18], size: [2.6, 2.4], layers: 1, face: bottom}
+  - {at: [4, 24.4], size: [2.6, 2.4], layers: 2, face: bottom}
+  - {at: [7.6, 24.4], size: [2.6, 2.4], layers: 3, face: bottom}
+  - {at: [11.2, 24.4], size: [2.6, 2.4], layers: 1, face: bottom}
+  - {at: [14.8, 24.4], size: [2.6, 2.4], layers: 2, face: bottom}
+
+stations:
+  - {at: [26.2, 15.95], heading: up}                     # buffer lane between the trailer lanes
+  - {at: [30.4, 15.95], heading: up}
+  - {at: [34.6, 15.95], heading: up}
+  - {at: [38.8, 15.95], heading: up}
+  - {at: [6, 36], heading: down}                         # marshalling spots
+  - {at: [13, 36], heading: down}
+  - {at: [20, 36], heading: down}
+  - {at: [27, 36], heading: down}
+  - {at: [34, 36], heading: down}
+
+spawn_zones:
+  - {rect: [3, 31, 42, 34], types: [amr, forklift]}
+  - {rect: [24, 20, 48, 28], types: [forklift]}
+  - {rect: [2, 37.5, 50, 39.5], types: [person]}
+
+person_goals:
+  - {rect: [0.15, 37, 51.85, 41]}
+  - {rect: [26, 20, 48, 28]}

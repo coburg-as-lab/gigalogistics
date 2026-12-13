@@ -1,0 +1,42 @@
+{
+ "case": {
+  "ctrls": "policy",
+  "env": {
+   "GIGALOG_ASSIST": "1",
+   "GIGALOG_DISPATCH": "1",
+   "GIGALOG_SHIELD": "1"
+  },
+  "episodes": 1,
+  "families": "hall",
+  "maps": 2,
+  "mode": 1
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "machine": "x86_64"
+ },
+ "results": {
+  "hall/policy": {
+   "coll": 0.0,
+   "coll_agent": 0.0,
+   "coll_ovh": 0.0,
+   "coll_ped": 0.0,
+   "coll_rack": 0.0,
+   "coll_static": 0.0,
+   "episodes": 2.0,
+   "fork_orders": 19.0,
+   "fork_steps": 12000.0,
+   "highload": 8.0,
+   "mindped_n": 31200.0,
+   "mindped_sum": 146364.382045269,
+   "orders": 50.0,
+   "pedviol": 0.0,
+   "picks": 70.0,
+   "reward": 223.33560116763692,
+   "robsteps": 31200.0,
+   "shield": 5992.0,
+   "stuck": 155.0
+  }
+ }
+}
