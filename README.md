@@ -40,6 +40,17 @@ The table shows orders per robot-hour, with collisions per robot-hour in bracket
 | 2D best baseline (default or tuned) | 22.8 (0.07) tuned fleet | 27.1 (0.07) tuned DWB | 28.9 (0.22) tuned DWB |
 | 2D policy / best baseline | 1.90x | 1.48x | 1.41x |
 
+### How the shield works
+
+The shield is a safety filter between the policy and the vehicle. Every step, the policy proposes a command (acceleration, steering, mast), and the shield checks it in two stages before the robot moves:
+
+1. **Safety layer** (`safety_layer`, the same stack the baselines use): a scanner-style **protective field** brakes fully if the robot could not stop clear of another agent after this step; a **warning field** caps the speed (0.5 m/s AMR, 0.8 m/s forklift); near people the speed is capped at 0.6 m/s within 3 m and 1.2 m/s within 6 m; and a **static guard** keeps a braking path clear of racks, walls and pallets.
+2. **Exact one-step guard** (`exact_guard`, [csrc/core/shield.h](csrc/core/shield.h)): it predicts the next pose with the real dynamics, against every agent (with a 0.1 m margin, other robots moving on at their current speed) and all static geometry, and checks that the robot can still stop afterwards. If the check fails, the robot brakes.
+
+When the shield changes a command, the robot pays a small reward cost, so the policy learns to drive in a way that rarely needs the shield. Scripted fork handling at a slot is not filtered.
+
+For driving **without the shield**, training uses **shield dropout**: some robots drive unshielded for a whole episode but still pay the cost the shield would have charged. They keep only the rack/obstacle guard (`keep_static`), so forklifts still dock. The `--static-only` evaluation measures this mode. The optional **people governor** (`--ped-gov`) adds a speed cap near people. The exact rules are in [docs/SIM_RULES.md](docs/SIM_RULES.md#safety-layers).
+
 The shield is part of the system. Without the people/vehicle shield, keeping only the rack/obstacle guard (`--static-only`, 2 episodes per map), the policy is faster but not safe enough:
 
 - **2.5D:** 47.0 / 43.2 / 43.0 orders/rh at 2.78 / 2.74 / 2.49 collisions/rh, and 23-30 fast-near-people steps/rh.
