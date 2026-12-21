@@ -257,6 +257,7 @@ class SimConfig:
     obs_v2: bool = (
         False  # GIGALOG_OBS2: partner obs at footprint centre + edge gap (experimental; no checkpoint uses it)
     )
+    guard_twist: bool = False  # exact guard also predicts neighbours that turn or handle a load (wider margin)
     # custom map layouts (docs/LAYOUTS.md): YAML paths and/or "procedural:<family>", assigned to the maps
     # round-robin; None = procedural maps from `families`. A comma-separated string is accepted.
     layout: str | tuple[str, ...] | None = None
@@ -520,6 +521,8 @@ class SimConfig:
             env.set_fault_split(True)
         if self.obs_v2 or hasattr(env.clib, "sim_set_obs_v2"):
             env.set_obs_v2(self.obs_v2)  # overrides the GIGALOG_OBS2 default the C core read at creation
+        if self.guard_twist:
+            env.set_guard_twist(True)
         if self.layout:
             env.set_layouts(self.layout_entries())  # custom layouts, round-robin over the maps
 
@@ -687,6 +690,13 @@ def add_config_args(p: argparse.ArgumentParser, mode_default: str | None = None)
         "(legacy GIGALOG_OBS2; default off; no released checkpoint was trained with it)",
     )
     g.add_argument(
+        "--guard-twist",
+        dest="guard_twist",
+        action=bool_flag,
+        default=None,
+        help="exact guard v2: also predict neighbours that turn or handle a load, with a wider margin (default off)",
+    )
+    g.add_argument(
         "--layout",
         action="append",
         default=None,
@@ -716,6 +726,7 @@ CONFIG_ARG_NAMES = (
     "standoff",
     "fault_split",
     "obs_v2",
+    "guard_twist",
     "layout",
     "n_amr",
     "n_fork",

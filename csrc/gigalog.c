@@ -246,6 +246,11 @@ void sim_set_standoff(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].standoff = on;
 }  // overrides the GIGALOG_STANDOFF default read in sim_create
 
+// exact guard v2 on / off: predict the other agents' turning and handling motion too (default off)
+void sim_set_guard_twist(Sim *S, int on) {
+    for (int i = 0; i < S->n_envs; i++) S->envs[i].guard_twist = on;
+}
+
 // partner observation v2 on / off (overrides GIGALOG_OBS2; experimental, default off)
 void sim_set_obs_v2(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].obs_v2 = on;

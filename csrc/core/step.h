@@ -282,6 +282,7 @@ static void compute_controls(Sim *S, Env *e, int ei, Ctrl *ctl, PrevPose *p, flo
             policy_controls(S, e, ei, i, c, &rew[i]);
         else
             baseline_controls(S, e, i, c);
+        if (e->guard_twist && !a->handling) guard_commit_motion(e, i, c);
     }
 }
 
@@ -584,6 +585,7 @@ static void env_step(Sim *S, Env *e, int ei) {
     if (e->dispatch == 1 && e->t > 0 && e->t % DISP_EVERY == 0) dispatch_reassign(e);  // dispatch 2 = greedy only
     fleet2_plan(e);  // no-op unless a robot uses CTRL_FLEET2
     if (e->standoff) standoff_breaker(e);
+    if (e->guard_twist) guard_track_motion(e);
     compute_controls(S, e, ei, ctl, &prev, pot0, tgt0, rew);
     move_agents(S, e, ctl, rew);
     int coll[MAX_AG] = {0};

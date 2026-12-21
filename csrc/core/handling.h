@@ -277,6 +277,8 @@ static inline void handling_wait(Env *e, int i, int t, float sx, float sy, float
         if (sqr(ax - bx) + sqr(ay - by) > sqr((al + bl) * 0.5f + 1.0f)) continue;
         // 20 cm clearance around moving agents and people, 5 cm around a standing vehicle
         float mg = (b->type != PED && fabsf(b->v) < 0.05f) ? 0.1f : 0.4f;
+        // guard_twist: a vehicle turning on the spot is not standing (its corners sweep)
+        if (e->guard_twist && b->type != PED && fabsf(b->w) > 0.05f) mg = 0.4f;
         if (obb_overlap(ax, ay, a->h, al + mg, aw + mg, bx, by, b->h, bl, bw)) {
             // already this close before the step and the step opens the gap: let it go on
             Agent t0 = *a;

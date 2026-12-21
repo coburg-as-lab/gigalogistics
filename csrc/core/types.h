@@ -263,13 +263,17 @@ typedef struct {
                            // (rad) of the face (0 = lenient zone)
     int t;                 // step within the episode
     uint32_t rng;          // xorshift32 state (core/util.h)
-    int obs_v2;            // partner observation v2: neighbours at their footprint centre, slot 13 = edge gap
-                           // (default from env GIGALOG_OBS2, 0 if unset; sim_set_obs_v2 overrides)
-    int standoff;          // policy robots: make-way requests (standoff breaker, blocked handling) and the
-                           // no-progress watchdog; default from env GIGALOG_STANDOFF (1 if unset),
-                           // sim_set_standoff overrides
-    int dispatch;          // central order pool: 1 = with periodic optimal (Hungarian) re-assignment, 2 = greedy
-                           // assignment only, 0 = off (each robot draws its own random orders; default)
+    int guard_twist;       // exact guard v2: other agents are extrapolated with their full last motion (turning and
+                           // load handling included) and a wider margin (0 = straight at constant speed)
+    float lx[MAX_AG], ly[MAX_AG], lh[MAX_AG];  // guard_twist: pose of every agent one step ago
+    float mx[MAX_AG], my[MAX_AG], mh[MAX_AG];  // guard_twist: last motion of every agent (m, m, rad per step)
+    int obs_v2;    // partner observation v2: neighbours at their footprint centre, slot 13 = edge gap
+                   // (default from env GIGALOG_OBS2, 0 if unset; sim_set_obs_v2 overrides)
+    int standoff;  // policy robots: make-way requests (standoff breaker, blocked handling) and the
+                   // no-progress watchdog; default from env GIGALOG_STANDOFF (1 if unset),
+                   // sim_set_standoff overrides
+    int dispatch;  // central order pool: 1 = with periodic optimal (Hungarian) re-assignment, 2 = greedy
+                   // assignment only, 0 = off (each robot draws its own random orders; default)
     // dispatcher order pool per robot type (AMR, FORK): count, pick / drop station, creation step
     int pool_n[2], pool_p[2][16], pool_d[2][16], pool_t[2][16];
     Event ev[MAX_EV];

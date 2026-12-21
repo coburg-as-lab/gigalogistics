@@ -44,6 +44,7 @@ import torch
 
 from .config import add_dashed_argument, mode_arg
 from .env import LIB, GigaLogEnv, MultiEnv, metrics
+from .fast import FastLearner
 from .policy import Policy, load_checkpoint
 
 TrainEnv = GigaLogEnv | MultiEnv
@@ -191,6 +192,9 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         default=None,
         help="ramp the shield cost to this value (same schedule as the collision ramp)",
     )
+    add_dashed_argument(
+        p, "--guard_twist", type=int, default=0, help="exact guard v2 (eval: --guard-twist), see docs/SIM_RULES.md"
+    )
     add_dashed_argument(p, "--mixed", type=float, default=0.15, help="fraction of robots driven by baselines")
     add_dashed_argument(p, "--init", default=None, help="checkpoint to start from")
     add_dashed_argument(
@@ -209,6 +213,14 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         help="KL(init policy || policy) penalty weight, keeps fine-tunes near the init",
     )
     add_dashed_argument(p, "--threads", type=int, default=4, help="OpenMP and torch threads")
+    add_dashed_argument(
+        p,
+        "--fast",
+        type=int,
+        default=0,
+        help="1 = faster CPU learner (gigalog/fast.py: chunked, data-parallel, bfloat16 where the CPU has it); "
+        "statistically equivalent, not bit-identical; not with --aux or --anchor",
+    )
     add_dashed_argument(p, "--seed", type=int, default=1, help="seed for torch, the population sampler and the maps")
     add_dashed_argument(p, "--amr", type=int, default=7, help="AMRs per map")
     add_dashed_argument(p, "--fork", type=int, default=6, help="forklifts per map")
@@ -397,6 +409,8 @@ def make_training_env(a: argparse.Namespace) -> TrainEnv:
     env.set_keep_static(bool(a.keep_static))
     if a.fault_split:
         env.set_fault_split(True)
+    if a.guard_twist:
+        env.set_guard_twist(True)
     if a.widle > 0:
         env.set_widle(a.widle)
     if a.dock_shape > 0:
@@ -555,6 +569,7 @@ def collect_rollout(
     buf: RolloutBuffer,
     resample_population: Callable[[], None],
     record_fix: bool,
+    fast: FastLearner | None = None,
 ) -> tuple[np.ndarray, torch.Tensor]:
     """Run ``buf.obs.shape[0]`` env steps with the sampled policy and fill ``buf``.
 
@@ -568,6 +583,7 @@ def collect_rollout(
         buf: Rollout buffer to fill.
         resample_population: See :func:`make_population_sampler`.
         record_fix: Store the shield-distillation labels (``--aux``).
+        fast: Sample the actions with the ``--fast`` learner instead of ``model.act``.
 
     Returns:
         The observations after the last step and the boolean learner mask ``(num_agents,)``.
@@ -575,8 +591,11 @@ def collect_rollout(
     learner = torch.from_numpy(env.ctrl == 0)
     for t in range(buf.obs.shape[0]):
         o = torch.from_numpy(obs)
-        with torch.no_grad():
-            act, logp, _, v = model.act(o)
+        if fast is not None:
+            act, logp, v = fast.act(o)
+        else:
+            with torch.no_grad():
+                act, logp, _, v = model.act(o)
         buf.obs[t] = o
         buf.act[t] = act
         buf.logp[t] = logp
@@ -896,6 +915,7 @@ def _ppo_iteration(
     buf: RolloutBuffer,
     resample_population: Callable[[], None],
     value_only: bool,
+    fast: FastLearner | None = None,
 ) -> tuple[np.ndarray, UpdateStats | None, float]:
     """One rollout and one PPO update.
 
@@ -905,7 +925,7 @@ def _ppo_iteration(
     """
     T, N = buf.obs.shape[0], buf.obs.shape[1]
     ts = time.time()
-    obs, learner = collect_rollout(env, model, obs, buf, resample_population, a.aux > 0)
+    obs, learner = collect_rollout(env, model, obs, buf, resample_population, a.aux > 0, fast)
     t_roll = time.time() - ts
 
     with torch.no_grad():
@@ -914,7 +934,11 @@ def _ppo_iteration(
     mask = learner.unsqueeze(0).expand(T, N).reshape(-1)
     batch = [x.reshape(T * N, *x.shape[2:])[mask] for x in (buf.obs, buf.act, buf.logp, adv, ret, buf.val, buf.fix)]
     ts = time.time()
-    stats = ppo_update(model, opt, ref, a, batch, value_only=value_only)
+    if fast is not None:
+        losses = fast.update(opt, a, batch, value_only)
+        stats = UpdateStats(*losses) if losses else None
+    else:
+        stats = ppo_update(model, opt, ref, a, batch, value_only=value_only)
     return obs, stats, t_roll + time.time() - ts
 
 
@@ -1000,6 +1024,10 @@ def _train_loop(a: argparse.Namespace, env: TrainEnv) -> None:
     if a.resume:
         prog = resume_run(a, model, opt, rng, env) or prog
 
+    if a.fast and (a.aux > 0 or a.anchor > 0):
+        raise ValueError("--fast does not support --aux or --anchor")
+    fast = FastLearner(model, a.threads) if a.fast else None
+
     T, N = a.horizon, env.num_agents
     buf = RolloutBuffer.allocate(T, N, env.obs_dim)
     t0 = time.time()
@@ -1010,7 +1038,7 @@ def _train_loop(a: argparse.Namespace, env: TrainEnv) -> None:
             wcoll = apply_curriculum(env, a, prog.steps, total, prog.dock_u, prog.lagm)
             set_learning_rate(opt, a, prog.steps, total)
             obs, stats, secs = _ppo_iteration(
-                a, env, model, opt, ref, obs, buf, resample_population, value_only=prog.updates < a.vwarm
+                a, env, model, opt, ref, obs, buf, resample_population, value_only=prog.updates < a.vwarm, fast=fast
             )
             last = stats or last
             prog.steps += T * N
@@ -1024,6 +1052,8 @@ def _train_loop(a: argparse.Namespace, env: TrainEnv) -> None:
             if prog.updates % a.save_every == 0:
                 periodic = periodic_checkpoint_name(prog.steps, prog.updates, a.save_every * T * N)
                 save_all(a, model, opt, prog, rng, env, periodic)
+    if fast is not None:
+        fast.close()
     save_all(a, model, opt, prog, rng, env, None)
     print("done", prog.steps)
 
