@@ -246,6 +246,11 @@ void sim_set_standoff(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].standoff = on;
 }  // overrides the GIGALOG_STANDOFF default read in sim_create
 
+// virtual shield cost of unshielded robots without the warning field's speed cap (training, default off)
+void sim_set_virt_prot(Sim *S, int on) {
+    S->virt_prot = on;
+}
+
 // exact guard v2 on / off: predict the other agents' turning and handling motion too (default off)
 void sim_set_guard_twist(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].guard_twist = on;

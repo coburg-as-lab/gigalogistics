@@ -33,6 +33,7 @@ The flags are defined in `gigalog/config.py` (`add_config_args`); `gigalog eval 
 | `ped_obs` | `--ped-obs` / `--no-ped-obs` | `GIGALOG_PED_OBS=1` / `=0` | `None` = from the checkpoint (`args.ped_obs`) | Ego obs slot 15 = predicted people speed cap |
 | `standoff` | `--standoff` / `--no-standoff` | `GIGALOG_STANDOFF=0` turns it off | on | Standoff breaker, standoff nudge, make-way requests and the no-progress watchdog for policy robots; a policy forklift blocked while turning in backs off ([rules](SIM_RULES.md#rules)) |
 | `fault_split` | `--fault-split` / `--no-fault-split` | – | off | Robot-robot collisions: the robot that did not drive into the other pays 10 % of the collision cost. Reward only: the collision is still counted. ([rules](SIM_RULES.md#rewards-per-robot-and-step)) |
+| `guard_twist` | `--guard-twist` / `--no-guard-twist` | – | off | Exact guard v2: also predicts neighbours that turn or handle a load, with a wider margin ([SIM_RULES.md](SIM_RULES.md#safety-layers)). Applies to shielded policy robots and to baselines with the shield. |
 | `obs_v2` | `--obs-v2` / `--no-obs-v2` | `GIGALOG_OBS2=1` | off | Experimental partner observation v2: neighbours seen at their footprint centre (forks/load included), partner slot 13 = edge-to-edge gap (capped at 5 m) instead of centre distance. Tried in round 3 and not used by any released checkpoint; a checkpoint must be evaluated with the setting it was trained with. |
 | `caution` | `--caution C` or `--caution LO,HI` | `GIGALOG_CAUTION=C` (or `LO,HI`) | 0.5 | Per-robot caution value. It is part of the observation and scales the safety costs. A `(lo, hi)` tuple samples it uniformly per robot. |
 | `greedy` | `--greedy` | `GIGALOG_GREEDY=1` | off | Argmax for the motion and mast heads (interact is still sampled). Not recommended: greedy driving deadlocks. |
@@ -62,6 +63,8 @@ Other environment variables:
 | `set_shield_p(p)` | fraction of policy robots *with* the shield (dropout; used only when 0 < p < 1) | 0 (all shielded) |
 | `set_keep_static(on)` | unshielded robots keep the static guard and the static part of the exact guard | off |
 | `set_fault_split(on)` | robot-robot collision cost split by fault (`sim_set_fault_split`; libraries built before it raise) | off |
+| `set_guard_twist(on)` | exact guard v2 (`sim_set_guard_twist`; libraries built before it raise) | off |
+| `set_virt_prot(on)` | virtual shield cost of unshielded robots without the warning field (training) | off |
 | `set_obs_v2(on)` | experimental partner observation v2 (`sim_set_obs_v2`; overrides `GIGALOG_OBS2`) | off |
 | `set_assist_lift(on)` | handling assist sets the fork level | off |
 | `set_dock(radius, heading_tol)`, `set_dock_pre(on)`, `set_dock_shape(w)`, `set_dock_spawn(p)`, `set_dock_disc(w, r)` | docking options | 0/3.2, off, 0, 0, 1.0/2.5 |
@@ -134,6 +137,9 @@ Pick and drop reward (1, 2), time cost (0.002) and high-load cost (0.03) are fix
 | `--wshield` | 0.05 | Reward cost per shield intervention (also charged as the virtual cost to unshielded robots) |
 | `--wshield1` | – | Ramp the shield cost to this value |
 | `--shield_p0`, `--shield_p1` | 1.0, 1.0 | Fraction of policy robots *with* the shield at the start and end of the ramp (shield dropout) |
+| `--guard_twist` | 0 | Exact guard v2, as `--guard-twist` at evaluation |
+| `--virt_prot` | 0 | Unshielded robots pay the virtual shield cost only for commands the protective field, the people caps or the guards would stop, not for exceeding the warning-field speed cap |
+| `--fast` | 0 | 1 = faster CPU learner (`gigalog/fast.py`): chunked data-parallel updates, bfloat16 where the CPU supports it. Statistically equivalent, not bit-identical; not with `--aux` or `--anchor` |
 | `--keep_static` | 0 | Robots without the shield keep the rack/obstacle guard (essential: without it the policy learns to stand still) |
 | `--assist_lift` | 0 | 2.5D handling assist finishes the lift (the final policies were trained with 1) |
 

@@ -200,6 +200,7 @@ typedef struct {
     float ped_dx, ped_dy;  // pedestrian: committed detour direction (unit vector)
     float hpx, hpy;        // load-handling assist: pre-dock pose P on the station axis
     float caution;         // per-robot caution, scales collision and people costs by (0.5 + caution)
+    int no_warn;           // safety layer without the warning field's speed cap (set only while Sim.virt_prot charges)
     int no_gov;            // people stream training: this robot drives without the people governor this episode
     int unshielded;        // training: this robot drives without the safety shield this episode
     float prev_dist;       // route distance to target last step (m)
@@ -303,6 +304,7 @@ typedef struct {
     // time, raised load while driving (2.5d), idle
     float w_coll, w_ped, w_prog, w_pick, w_drop, w_time, w_high, w_idle;
     int shield;         // safety shield under the policy (same protective/warning fields as the baselines)
+    int virt_prot;      // virtual shield cost of unshielded robots ignores the warning field (training)
     int keep_static;    // unshielded robots keep the static guard (static_guard + static_exact_guard)
     int fault_split;    // robot-robot contact: the robot that did not drive into the other pays 10% of the cost
     float w_shield;     // cost of a shield intervention

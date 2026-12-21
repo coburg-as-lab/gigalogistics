@@ -131,6 +131,7 @@ _OPTIONAL_SIGNATURES: dict[str, tuple[list[Any], Any]] = {
     "sim_set_fault_split": ([_P, C.c_int], None),
     "sim_set_obs_v2": ([_P, C.c_int], None),
     "sim_set_guard_twist": ([_P, C.c_int], None),
+    "sim_set_virt_prot": ([_P, C.c_int], None),
     "sim_set_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_map_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_station_lists": ([_P, C.c_int, _P, _P, _P], C.c_int),
@@ -642,6 +643,14 @@ class GigaLogEnv:
             )
         self.clib.sim_set_fault_split(self.handle, int(on))
 
+    def set_virt_prot(self, on: bool = True) -> None:
+        """Virtual shield cost (training, unshielded robots) without the warning field's speed cap (default off).
+
+        Unshielded robots then pay only for commands that the protective field, the people caps or the exact
+        guard would have stopped, not for driving faster than the cap near other vehicles.
+        """
+        self.clib.sim_set_virt_prot(self.handle, int(on))
+
     def set_guard_twist(self, on: bool = True) -> None:
         """Exact guard v2 (default off): predict other agents with their full last motion.
 
@@ -1086,6 +1095,7 @@ class MultiEnv:
     set_shield = _broadcast("set_shield")
     set_keep_static = _broadcast("set_keep_static")
     set_fault_split = _broadcast("set_fault_split")
+    set_virt_prot = _broadcast("set_virt_prot")
     set_guard_twist = _broadcast("set_guard_twist")
     set_obs_v2 = _broadcast("set_obs_v2")
     set_people = _broadcast("set_people")

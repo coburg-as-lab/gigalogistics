@@ -197,7 +197,9 @@ static inline void people_governor(Sim *S, Env *e, Agent *a, Ctrl *c) {
 static inline void unshielded_cost(Sim *S, Env *e, int i, Ctrl *c, float dockw, float *rew) {
     Agent *a = &e->ag[i];
     Ctrl t = *c;
+    a->no_warn = S->virt_prot;  // charge only for commands the protective field / people cap / guards would stop
     safety_layer(e, i, &t);
+    a->no_warn = 0;
     exact_guard(e, i, &t);
     float d = fabsf(t.acc - c->acc) * DT + 0.3f * fabsf(t.steer - c->steer);
     if (d > 0.05f) *rew -= S->w_shield * dockw * fminf(d, 1.0f);

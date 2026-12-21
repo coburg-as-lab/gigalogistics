@@ -195,6 +195,14 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
     add_dashed_argument(
         p, "--guard_twist", type=int, default=0, help="exact guard v2 (eval: --guard-twist), see docs/SIM_RULES.md"
     )
+    add_dashed_argument(
+        p,
+        "--virt_prot",
+        type=int,
+        default=0,
+        help="virtual shield cost of unshielded robots ignores the warning field: only commands that would not "
+        "leave room to stop (or break the people caps) are charged",
+    )
     add_dashed_argument(p, "--mixed", type=float, default=0.15, help="fraction of robots driven by baselines")
     add_dashed_argument(p, "--init", default=None, help="checkpoint to start from")
     add_dashed_argument(
@@ -409,6 +417,8 @@ def make_training_env(a: argparse.Namespace) -> TrainEnv:
     env.set_keep_static(bool(a.keep_static))
     if a.fault_split:
         env.set_fault_split(True)
+    if a.virt_prot:
+        env.set_virt_prot(True)
     if a.guard_twist:
         env.set_guard_twist(True)
     if a.widle > 0:
