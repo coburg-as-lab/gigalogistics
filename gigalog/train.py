@@ -219,6 +219,13 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         help="partner motion block in the observation: predicted gaps, true velocity, turn rate and load handling of "
         "every partner; stored in the checkpoint, --init accepts checkpoints without it",
     )
+    add_dashed_argument(
+        p,
+        "--coll_disc",
+        type=float,
+        default=0.0,
+        help="discount of the collision cost on every step of a contact after its first (0 = full cost every step)",
+    )
     add_dashed_argument(p, "--mixed", type=float, default=0.15, help="fraction of robots driven by baselines")
     add_dashed_argument(p, "--init", default=None, help="checkpoint to start from")
     add_dashed_argument(
@@ -252,6 +259,14 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         default=0,
         help="with --fast: divide the value loss by the variance of the returns and do not clip it (for runs with "
         "large, rare collision costs)",
+    )
+    add_dashed_argument(
+        p,
+        "--adv_clip",
+        type=float,
+        default=0.0,
+        help="with --fast: clip advantages at this many times their median absolute value before they are "
+        "normalised (0 = off)",
     )
     add_dashed_argument(p, "--seed", type=int, default=1, help="seed for torch, the population sampler and the maps")
     add_dashed_argument(p, "--amr", type=int, default=7, help="AMRs per map")
@@ -441,6 +456,8 @@ def make_training_env(a: argparse.Namespace) -> TrainEnv:
     env.set_keep_static(bool(a.keep_static))
     if a.fault_split:
         env.set_fault_split(True)
+    if a.coll_disc > 0:
+        env.set_coll_disc(a.coll_disc)
     if a.obs_motion:
         env.set_obs_motion()
     if a.virt_prot:
@@ -1064,8 +1081,8 @@ def _train_loop(a: argparse.Namespace, env: TrainEnv) -> None:
 
     if a.fast and (a.aux > 0 or a.anchor > 0):
         raise ValueError("--fast does not support --aux or --anchor")
-    if a.vnorm and not a.fast:
-        raise ValueError("--vnorm needs --fast 1")
+    if (a.vnorm or a.adv_clip > 0) and not a.fast:
+        raise ValueError("--vnorm and --adv_clip need --fast 1")
     fast = FastLearner(model, a.threads) if a.fast else None
 
     T, N = a.horizon, env.num_agents

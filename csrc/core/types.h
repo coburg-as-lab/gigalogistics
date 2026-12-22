@@ -306,6 +306,7 @@ typedef struct {
     // time, raised load while driving (2.5d), idle
     float w_coll, w_ped, w_prog, w_pick, w_drop, w_time, w_high, w_idle;
     int shield;         // safety shield under the policy (same protective/warning fields as the baselines)
+    float coll_disc;    // steps of a contact after the first cost (1 - coll_disc) of the collision weight (training)
     float w_touch;      // unshielded robots: cost of a command the exact guard would have stopped (training)
     int virt_prot;      // virtual shield cost of unshielded robots ignores the warning field (training)
     int keep_static;    // unshielded robots keep the static guard (static_guard + static_exact_guard)

@@ -135,6 +135,7 @@ _OPTIONAL_SIGNATURES: dict[str, tuple[list[Any], Any]] = {
     "sim_set_obs_motion": ([_P, _P], None),
     "sim_obs_motion_dim": ([], C.c_int),
     "sim_set_w_touch": ([_P, C.c_float], None),
+    "sim_set_coll_disc": ([_P, C.c_float], None),
     "sim_set_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_map_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_station_lists": ([_P, C.c_int, _P, _P, _P], C.c_int),
@@ -646,6 +647,14 @@ class GigaLogEnv:
             )
         self.clib.sim_set_fault_split(self.handle, int(on))
 
+    def set_coll_disc(self, discount: float) -> None:
+        """Discount (0-1) of the collision cost on every step of a contact after its first (training, default 0).
+
+        Without it a wedged pair pays the full cost on every step; returns of minus several hundred then
+        dominate the value loss and the advantage scale.
+        """
+        self.clib.sim_set_coll_disc(self.handle, float(discount))
+
     def set_w_touch(self, weight: float) -> None:
         """Cost per step (x (0.5 + caution)) of an unshielded robot that is about to touch another agent.
 
@@ -1119,6 +1128,7 @@ class MultiEnv:
     set_shield = _broadcast("set_shield")
     set_keep_static = _broadcast("set_keep_static")
     set_fault_split = _broadcast("set_fault_split")
+    set_coll_disc = _broadcast("set_coll_disc")
     set_w_touch = _broadcast("set_w_touch")
 
     def set_obs_motion(self) -> None:

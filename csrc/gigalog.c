@@ -259,6 +259,11 @@ int sim_obs_motion_dim(void) {
     return NPART * OBS_MOTION;
 }
 
+// a contact that goes on costs only 1 - d of the collision weight per step after its first (training, default 0)
+void sim_set_coll_disc(Sim *S, float d) {
+    S->coll_disc = d;
+}
+
 // cost per step of an unshielded robot whose command the exact guard would have stopped (training, default 0)
 void sim_set_w_touch(Sim *S, float w) {
     S->w_touch = w;

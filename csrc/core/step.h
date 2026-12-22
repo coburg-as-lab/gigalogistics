@@ -462,6 +462,7 @@ static void resolve_collisions(Env *e, const PrevPose *p, int *coll) {
 static inline void collision_cost(Sim *S, Env *e, int i, int coll, int fault, float *rew) {
     Agent *a = &e->ag[i];
     float cw = S->w_coll * (0.5f + a->caution);
+    if (S->coll_disc > 0 && a->coll_flag) cw *= 1.0f - S->coll_disc;  // the same contact goes on
     if (coll) {
         int kind = coll - 1;
         *rew -= (kind == CW_AGENT && S->fault_split && !fault) ? 0.1f * cw : cw;

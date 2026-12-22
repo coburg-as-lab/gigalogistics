@@ -128,7 +128,7 @@ This is the interface between the two layers. Python binds every function in `gi
 | `sim_free`, `sim_reset`, `sim_reset_env(i, seed, family)`, `sim_step` | Lifecycle. `sim_reset_env` regenerates map i from a given seed and family (used for held-out maps). `sim_step` writes reward 0 and term 0 for a recording map whose episode has ended. |
 | `sim_set_ctrl_refresh` | Re-read the ctrl/caution buffers into the agents |
 | `sim_set_weights(w[7])` | Reward weights: coll, ped, prog, pick, drop, time, high |
-| `sim_set_shield(on, w)`, `sim_set_shield_p(p)`, `sim_set_keep_static(on)`, `sim_set_guard_twist(on)`, `sim_set_virt_prot(on)`, `sim_set_w_touch(w)`, `sim_set_obs_motion(obs)`, `sim_set_fixbuf(buf)` | Shield, shield dropout, static guard for unshielded robots, distillation labels |
+| `sim_set_shield(on, w)`, `sim_set_shield_p(p)`, `sim_set_keep_static(on)`, `sim_set_guard_twist(on)`, `sim_set_virt_prot(on)`, `sim_set_w_touch(w)`, `sim_set_coll_disc(d)`, `sim_set_obs_motion(obs)`, `sim_set_fixbuf(buf)` | Shield, shield dropout, static guard for unshielded robots, distillation labels |
 | `sim_set_assist_lift`, `sim_set_dock(r, h)`, `sim_set_dock_pre`, `sim_set_dock_shape`, `sim_set_dock_spawn`, `sim_set_dock_disc(w, r)` | Handling and docking options |
 | `sim_set_people(w_pv, ped_obs)`, `sim_set_ped_gov(on, p)`, `sim_set_pv_stop(k)`, `sim_set_widle(w)` | People and idle options |
 | `sim_set_dispatch(n)`, `sim_set_standoff(on)` | Order dispatcher (0 off, 1 Hungarian, 2 greedy); standoff breaker |

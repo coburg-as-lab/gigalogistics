@@ -64,6 +64,7 @@ Other environment variables:
 | `set_keep_static(on)` | unshielded robots keep the static guard and the static part of the exact guard | off |
 | `set_fault_split(on)` | robot-robot collision cost split by fault (`sim_set_fault_split`; libraries built before it raise) | off |
 | `set_guard_twist(on)` | exact guard v2 (`sim_set_guard_twist`; libraries built before it raise) | off |
+| `set_coll_disc(d)` | discount of the collision cost while a contact goes on (training) | 0 |
 | `set_w_touch(w)` | near-touch cost of unshielded robots (training) | 0 |
 | `set_obs_motion()` | partner motion block; replaces `env.obs` by a wider array | off |
 | `set_virt_prot(on)` | virtual shield cost of unshielded robots without the warning field (training) | off |
@@ -143,6 +144,8 @@ Pick and drop reward (1, 2), time cost (0.002) and high-load cost (0.03) are fix
 | `--wtouch` | 0 | Cost per step of an unshielded robot whose command the exact guard would have stopped; scaled by the `--lag_target` multiplier; use with `--guard_twist 1` |
 | `--obs_motion` | 0 | Partner motion block in the observation ([SIM_RULES.md](SIM_RULES.md#observation-per-robot-obs_dim--220-float32)). Stored in the checkpoint; `--init` also takes checkpoints without it (the new inputs start at zero weight) |
 | `--virt_prot` | 0 | Unshielded robots pay the virtual shield cost only for commands the protective field, the people caps or the guards would stop, not for exceeding the warning-field speed cap |
+| `--adv_clip` | 0 | With `--fast`: advantages clipped at this many times their median absolute value before normalisation |
+| `--coll_disc` | 0 | Discount of the collision cost on every step of a contact after its first. With 0 a wedged pair pays the full cost on every step, and its returns dominate the value loss and the advantage scale |
 | `--vnorm` | 0 | With `--fast`: value loss divided by the variance of the returns and not clipped, so rare large collision costs do not drown the policy gradient |
 | `--fast` | 0 | 1 = faster CPU learner (`gigalog/fast.py`): chunked data-parallel updates, bfloat16 where the CPU supports it. Statistically equivalent, not bit-identical; not with `--aux` or `--anchor` |
 | `--keep_static` | 0 | Robots without the shield keep the rack/obstacle guard (essential: without it the policy learns to stand still) |

@@ -115,6 +115,9 @@ class FastLearner:
             Policy loss, value loss and mean entropy of the last minibatch, or None without samples.
         """
         fo, fa, fl, fadv, fret, fv = batch[:6]
+        if a.adv_clip > 0:  # a few huge collision advantages would otherwise set the scale of all the others
+            lim = a.adv_clip * float(fadv.abs().median())
+            fadv = fadv.clamp(-lim, lim)
         # --vnorm: value loss in units of the return variance, so that rare large collision costs do not make its
         # gradient drown the policy gradient in the shared trunk and in the global norm clipping
         vscale = 1.0 / max(1.0, float(fret.var())) if a.vnorm else 1.0
