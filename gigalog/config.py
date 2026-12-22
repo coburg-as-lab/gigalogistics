@@ -523,6 +523,8 @@ class SimConfig:
             env.set_obs_v2(self.obs_v2)  # overrides the GIGALOG_OBS2 default the C core read at creation
         if self.guard_twist:
             env.set_guard_twist(True)
+        if getattr(model, "obs_motion", False):
+            env.set_obs_motion()  # the checkpoint was trained with the partner motion block
         if self.layout:
             env.set_layouts(self.layout_entries())  # custom layouts, round-robin over the maps
 

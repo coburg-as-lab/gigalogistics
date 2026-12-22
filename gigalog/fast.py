@@ -23,7 +23,7 @@ from typing import Any
 
 import torch
 
-from .policy import ACT_NVEC, I_PART, I_RAY, NPART, OBS_PART, Policy
+from .policy import ACT_NVEC, I_PART, I_RAY, Policy
 
 CHUNK = 1024
 """Samples per forward/backward pass (fits the activations into the L2 cache)."""
@@ -48,8 +48,7 @@ def features(model: Policy, x: torch.Tensor) -> torch.Tensor:
     """
     ego = model.ego(x[:, :I_RAY])
     rays = model.ray(x[:, I_RAY:I_PART])
-    partners = x[:, I_PART:].reshape(-1, NPART, OBS_PART)
-    valid = partners.abs().sum(-1) > 0
+    partners, valid = model.partner_inputs(x)
     k = max(1, int(valid.sum(1).max()))
     pooled = model.part(partners[:, :k]).masked_fill(~valid[:, :k].unsqueeze(-1), 0.0).max(1).values
     return model.trunk(torch.cat([ego, rays, pooled], -1))

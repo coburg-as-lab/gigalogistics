@@ -246,6 +246,24 @@ void sim_set_standoff(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].standoff = on;
 }  // overrides the GIGALOG_STANDOFF default read in sim_create
 
+// partner motion block on (default off): observations grow to sim_obs_dim() + sim_obs_motion_dim() floats, written
+// to the new buffer obs from now on
+void sim_set_obs_motion(Sim *S, float *obs) {
+    S->obs = obs;
+    S->obs_motion = 1;
+    for (int i = 0; i < S->n_envs; i++) env_obs(S, &S->envs[i], i);
+}
+
+// extra floats per observation with sim_set_obs_motion
+int sim_obs_motion_dim(void) {
+    return NPART * OBS_MOTION;
+}
+
+// cost per step of an unshielded robot whose command the exact guard would have stopped (training, default 0)
+void sim_set_w_touch(Sim *S, float w) {
+    S->w_touch = w;
+}
+
 // virtual shield cost of unshielded robots without the warning field's speed cap (training, default off)
 void sim_set_virt_prot(Sim *S, int on) {
     S->virt_prot = on;

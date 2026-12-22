@@ -203,6 +203,22 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         help="virtual shield cost of unshielded robots ignores the warning field: only commands that would not "
         "leave room to stop (or break the people caps) are charged",
     )
+    add_dashed_argument(
+        p,
+        "--wtouch",
+        type=float,
+        default=0.0,
+        help="cost per step of an unshielded robot whose command the exact guard would have stopped (about to "
+        "touch another agent, at any speed); scaled by --lag_target; use with --guard_twist 1",
+    )
+    add_dashed_argument(
+        p,
+        "--obs_motion",
+        type=int,
+        default=0,
+        help="partner motion block in the observation: predicted gaps, true velocity, turn rate and load handling of "
+        "every partner; stored in the checkpoint, --init accepts checkpoints without it",
+    )
     add_dashed_argument(p, "--mixed", type=float, default=0.15, help="fraction of robots driven by baselines")
     add_dashed_argument(p, "--init", default=None, help="checkpoint to start from")
     add_dashed_argument(
@@ -417,6 +433,8 @@ def make_training_env(a: argparse.Namespace) -> TrainEnv:
     env.set_keep_static(bool(a.keep_static))
     if a.fault_split:
         env.set_fault_split(True)
+    if a.obs_motion:
+        env.set_obs_motion()
     if a.virt_prot:
         env.set_virt_prot(True)
     if a.guard_twist:
@@ -453,9 +471,9 @@ def make_population_sampler(env: TrainEnv, rng: np.random.Generator, mixed: floa
 
 def make_model(a: argparse.Namespace) -> tuple[Policy, torch.optim.Optimizer, Policy | None]:
     """Create the policy (optionally from ``--init``), its Adam optimiser and the frozen ``--anchor`` reference."""
-    model = Policy()
+    model = Policy(obs_motion=bool(a.obs_motion))
     if a.init:
-        model.load_state_dict(load_checkpoint(a.init)["model"])
+        model.load_weights(load_checkpoint(a.init)["model"])
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, eps=1e-5)
     ref = copy.deepcopy(model).eval() if a.anchor > 0 else None
     return model, opt, ref
@@ -494,6 +512,8 @@ def apply_curriculum(
     wsh = a.wshield if a.wshield1 is None else a.wshield + (a.wshield1 - a.wshield) * _ramp(frac, a.ramp)
     if a.wshield1 is not None or a.lag_target > 0:
         env.set_shield(bool(a.shield), wsh * lagm)
+    if a.wtouch > 0:
+        env.set_w_touch(a.wtouch * lagm)
     wcoll = wcoll * lagm
     if a.wpv > 0 and a.wpv_ramp > 0:
         env.set_people(a.wpv * min(1.0, steps / a.wpv_ramp), bool(a.ped_obs))

@@ -132,6 +132,9 @@ _OPTIONAL_SIGNATURES: dict[str, tuple[list[Any], Any]] = {
     "sim_set_obs_v2": ([_P, C.c_int], None),
     "sim_set_guard_twist": ([_P, C.c_int], None),
     "sim_set_virt_prot": ([_P, C.c_int], None),
+    "sim_set_obs_motion": ([_P, _P], None),
+    "sim_obs_motion_dim": ([], C.c_int),
+    "sim_set_w_touch": ([_P, C.c_float], None),
     "sim_set_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_map_layout": ([_P, C.c_int, _P, C.c_int], C.c_int),
     "sim_station_lists": ([_P, C.c_int, _P, _P, _P], C.c_int),
@@ -643,6 +646,27 @@ class GigaLogEnv:
             )
         self.clib.sim_set_fault_split(self.handle, int(on))
 
+    def set_w_touch(self, weight: float) -> None:
+        """Cost per step (x (0.5 + caution)) of an unshielded robot that is about to touch another agent.
+
+        Charged when the exact guard would have stopped the robot's command, whatever its speed (training,
+        default 0 = off). Use it with ``set_guard_twist``, whose prediction covers practically every contact.
+        """
+        self.clib.sim_set_w_touch(self.handle, float(weight))
+
+    def set_obs_motion(self) -> None:
+        """Add the partner motion block to the observation (off by default; cannot be switched off again).
+
+        ``obs`` becomes a new, wider array: 8 more values per partner slot after the base observation (gap
+        now and predicted 0.4 / 1 / 2 s ahead, true velocity, turn rate, handling; docs/SIM_RULES.md). A
+        checkpoint trained with it switches it on through :meth:`SimConfig.apply`.
+        """
+        if self.obs_dim != self.clib.sim_obs_dim():
+            return
+        self.obs_dim += self.clib.sim_obs_motion_dim()
+        self.obs = np.zeros((self.num_agents, self.obs_dim), np.float32)
+        self.clib.sim_set_obs_motion(self.handle, ptr(self.obs))
+
     def set_virt_prot(self, on: bool = True) -> None:
         """Virtual shield cost (training, unshielded robots) without the warning field's speed cap (default off).
 
@@ -1095,6 +1119,15 @@ class MultiEnv:
     set_shield = _broadcast("set_shield")
     set_keep_static = _broadcast("set_keep_static")
     set_fault_split = _broadcast("set_fault_split")
+    set_w_touch = _broadcast("set_w_touch")
+
+    def set_obs_motion(self) -> None:
+        """See :meth:`GigaLogEnv.set_obs_motion`."""
+        for e in self.envs:
+            e.set_obs_motion()
+        self.obs_dim = self.envs[0].obs_dim
+        self.obs = np.zeros((self.num_agents, self.obs_dim), np.float32)
+
     set_virt_prot = _broadcast("set_virt_prot")
     set_guard_twist = _broadcast("set_guard_twist")
     set_obs_v2 = _broadcast("set_obs_v2")

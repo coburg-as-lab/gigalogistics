@@ -48,6 +48,7 @@
 #define OBS_EGO    16  // ego-state block
 #define OBS_TASK   12  // task block
 #define OBS_PART   14  // floats per partner agent
+#define OBS_MOTION 8   // extra floats per partner agent with Sim.obs_motion (written after OBS_DIM)
 #define OBS_DIM    (OBS_EGO + OBS_TASK + NRAY * NSLICE + NCLR + NPART * OBS_PART)
 #define RAY_RANGE  12.0f  // ray length (m)
 #define PART_RANGE 15.0f  // partner search radius (m)
@@ -294,7 +295,8 @@ typedef struct {
     int n_envs, nrob, nag, mode, fam_mask;  // fam_mask: bit f enables map family f
     int n_amr, n_fork, n_ped;               // agents per environment
     Env *envs;
-    float *obs;      // [n_envs*nrob, OBS_DIM]
+    float *obs;      // [n_envs*nrob, OBS_DIM], with obs_motion [.., OBS_DIM + NPART * OBS_MOTION]
+    int obs_motion;  // partner motion block after the base observation
     int32_t *act;    // [n_envs*nrob, 4]  accel(5) steer(7) mast(3) interact(2)
     float *rew;      // [n_envs*nrob]
     uint8_t *term;   // [n_envs*nrob]
@@ -304,6 +306,7 @@ typedef struct {
     // time, raised load while driving (2.5d), idle
     float w_coll, w_ped, w_prog, w_pick, w_drop, w_time, w_high, w_idle;
     int shield;         // safety shield under the policy (same protective/warning fields as the baselines)
+    float w_touch;      // unshielded robots: cost of a command the exact guard would have stopped (training)
     int virt_prot;      // virtual shield cost of unshielded robots ignores the warning field (training)
     int keep_static;    // unshielded robots keep the static guard (static_guard + static_exact_guard)
     int fault_split;    // robot-robot contact: the robot that did not drive into the other pays 10% of the cost

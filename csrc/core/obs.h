@@ -60,8 +60,52 @@ static int line_of_sight(Env *e, float x0, float y0, float x1, float y1) {
     return 1;
 }
 
-// Observation of robot ai, written to o[0..OBS_DIM). Vectors are in the robot frame (x forward,
-// y to the side), distances scaled to order 1.
+// Motion of agent j over the last step (m, m, rad), 0 at the start of an episode. Unlike Agent.v this
+// includes scripted load handling. Needs guard_track_motion to have run in this step.
+static void last_motion(const Env *e, int j, float m[3]) {
+    const Agent *b = &e->ag[j];
+    m[0] = b->x - e->lx[j];
+    m[1] = b->y - e->ly[j];
+    m[2] = wrap(b->h - e->lh[j]);
+    if (e->t == 0 || sqr(m[0]) + sqr(m[1]) > sqr(1.5f)) m[0] = m[1] = m[2] = 0.0f;
+}
+
+// Pose of agent b after n more steps of the same motion m (constant speed and turn rate)
+static Agent extrapolate(const Agent *b, const float m[3], int n) {
+    Agent t = *b;
+    float half = 0.5f * m[2], mid = 0.5f * (n + 1) * m[2];  // the next step turns by m[2] first
+    float k = fabsf(half) < 1e-4f ? (float)n : sinf(n * half) / sinf(half);
+    t.x += k * (cosf(mid) * m[0] - sinf(mid) * m[1]);
+    t.y += k * (sinf(mid) * m[0] + cosf(mid) * m[1]);
+    t.h = wrap(b->h + n * m[2]);
+    return t;
+}
+
+// Partner motion block (Sim.obs_motion) for partner j of robot ai: footprint gap now and predicted for
+// 0.4, 1 and 2 s ahead if both keep their motion (/ 5 m, capped), the partner's own velocity in the robot
+// frame / 4, its turn rate / 1.2, and whether it is handling a load.
+static void partner_motion(Env *e, int ai, int j, float *q) {
+    static const int AHEAD[4] = {0, 2, 5, 10};
+    Agent *a = &e->ag[ai], *b = &e->ag[j];
+    float ma[3], mb[3];
+    last_motion(e, ai, ma);
+    last_motion(e, j, mb);
+    for (int k = 0; k < 4; k++) {
+        Agent ta = extrapolate(a, ma, AHEAD[k]), tb = extrapolate(b, mb, AHEAD[k]);
+        float ax, ay, al, aw, bx, by, bl, bw;
+        agent_box(e, &ta, &ax, &ay, &al, &aw);
+        agent_box(e, &tb, &bx, &by, &bl, &bw);
+        q[k] = fminf(obb_gap(ax, ay, ta.h, al, aw, bx, by, tb.h, bl, bw), 5.0f) / 5.0f;
+    }
+    float c = cosf(a->h), s = sinf(a->h);
+    q[4] = (c * mb[0] + s * mb[1]) / DT / 4.0f;
+    q[5] = (-s * mb[0] + c * mb[1]) / DT / 4.0f;
+    q[6] = mb[2] / DT / 1.2f;
+    q[7] = b->type != PED && b->handling;
+}
+
+// Observation of robot ai, written to o[0..OBS_DIM); mo = partner motion block or NULL (partner_motion). Vectors are in
+// the robot frame (x forward, y to the side), distances scaled to order 1.
 //  ego  [0, 16):  speed / 4 (forklift: drive-axle speed), yaw rate / 1.2, is AMR, is forklift,
 //                 docking strictness, loaded, phase, fork_z / 5, mast_top / 6, mode, indoor,
 //                 speed limit / 4, caution, handling, stuck time (50 steps = 1), people cap / 4
@@ -76,7 +120,8 @@ static int line_of_sight(Env *e, float x0, float y0, float x1, float y1) {
 //                 sight), OBS_PART each: position / 15 (2), cos / sin relative heading, relative
 //                 velocity / 4 (2), type one-hot (3), box length / 4, width / 2, loaded,
 //                 fork_z / 5, distance / 15; unused slots are 0
-static void compute_obs(Env *e, int ai, float *o) {
+static void compute_obs(Env *e, int ai, float *o, float *mo) {
+    if (mo) memset(mo, 0, sizeof(float) * NPART * OBS_MOTION);
     Agent *a = &e->ag[ai];
     memset(o, 0, sizeof(float) * OBS_DIM);
     float c = cosf(a->h), s = sinf(a->h);
@@ -205,6 +250,7 @@ static void compute_obs(Env *e, int ai, float *o) {
             p[13] = fminf(obb_gap(acx, acy, a->h, al, aw, bcx, bcy, b->h, bl, bw), 5.0f) / 5.0f;
         } else
             p[13] = sqrtf(dd[i]) / PART_RANGE;
+        if (mo) partner_motion(e, ai, idx[i], mo + m * OBS_MOTION);
         m++;
     }
 }
