@@ -143,6 +143,7 @@ Pick and drop reward (1, 2), time cost (0.002) and high-load cost (0.03) are fix
 | `--wtouch` | 0 | Cost per step of an unshielded robot whose command the exact guard would have stopped; scaled by the `--lag_target` multiplier; use with `--guard_twist 1` |
 | `--obs_motion` | 0 | Partner motion block in the observation ([SIM_RULES.md](SIM_RULES.md#observation-per-robot-obs_dim--220-float32)). Stored in the checkpoint; `--init` also takes checkpoints without it (the new inputs start at zero weight) |
 | `--virt_prot` | 0 | Unshielded robots pay the virtual shield cost only for commands the protective field, the people caps or the guards would stop, not for exceeding the warning-field speed cap |
+| `--vnorm` | 0 | With `--fast`: value loss divided by the variance of the returns and not clipped, so rare large collision costs do not drown the policy gradient |
 | `--fast` | 0 | 1 = faster CPU learner (`gigalog/fast.py`): chunked data-parallel updates, bfloat16 where the CPU supports it. Statistically equivalent, not bit-identical; not with `--aux` or `--anchor` |
 | `--keep_static` | 0 | Robots without the shield keep the rack/obstacle guard (essential: without it the policy learns to stand still) |
 | `--assist_lift` | 0 | 2.5D handling assist finishes the lift (the final policies were trained with 1) |

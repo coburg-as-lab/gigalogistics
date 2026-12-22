@@ -115,17 +115,20 @@ class FastLearner:
             Policy loss, value loss and mean entropy of the last minibatch, or None without samples.
         """
         fo, fa, fl, fadv, fret, fv = batch[:6]
+        # --vnorm: value loss in units of the return variance, so that rare large collision costs do not make its
+        # gradient drown the policy gradient in the shared trunk and in the global norm clipping
+        vscale = 1.0 / max(1.0, float(fret.var())) if a.vnorm else 1.0
         n_samples = fo.shape[0]
         out = None
         for _ in range(a.epochs):
             perm = torch.randperm(n_samples)
             for s in range(0, n_samples, a.minibatch):
                 idx = perm[s : s + a.minibatch]
-                out = self._minibatch(opt, a, [x[idx] for x in (fo, fa, fl, fadv, fret, fv)], value_only)
+                out = self._minibatch(opt, a, [x[idx] for x in (fo, fa, fl, fadv, fret, fv)], value_only, vscale)
         return out
 
     def _minibatch(
-        self, opt: torch.optim.Optimizer, a: argparse.Namespace, mb: list[torch.Tensor], value_only: bool
+        self, opt: torch.optim.Optimizer, a: argparse.Namespace, mb: list[torch.Tensor], value_only: bool, vscale: float
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         mo, ma, ml, mad, mret, mv = mb
         n = mo.shape[0]
@@ -147,10 +150,11 @@ class FastLearner:
                 ratio = (nl - ml[c]).exp()
                 ad = mad[c]
                 pl = torch.max(-ad * ratio, -ad * ratio.clamp(1 - a.clip, 1 + a.clip)).sum() / n
-                vcl = mv[c] + (v - mv[c]).clamp(-a.clip * 5, a.clip * 5)
+                vclip = float("inf") if a.vnorm else a.clip * 5
+                vcl = mv[c] + (v - mv[c]).clamp(-vclip, vclip)
                 vl = 0.5 * torch.max((v - mret[c]) ** 2, (vcl - mret[c]) ** 2).sum() / n
                 en = ent.sum() / n
-                (0.5 * vl if value_only else pl + 0.5 * vl - a.ent * en).backward()
+                (0.5 * vscale * vl if value_only else pl + 0.5 * vscale * vl - a.ent * en).backward()
                 tot += torch.stack([pl, vl, en]).detach()
             return tot
 

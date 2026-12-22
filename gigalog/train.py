@@ -245,6 +245,14 @@ def build_parser(prog: str | None = None) -> argparse.ArgumentParser:
         help="1 = faster CPU learner (gigalog/fast.py: chunked, data-parallel, bfloat16 where the CPU has it); "
         "statistically equivalent, not bit-identical; not with --aux or --anchor",
     )
+    add_dashed_argument(
+        p,
+        "--vnorm",
+        type=int,
+        default=0,
+        help="with --fast: divide the value loss by the variance of the returns and do not clip it (for runs with "
+        "large, rare collision costs)",
+    )
     add_dashed_argument(p, "--seed", type=int, default=1, help="seed for torch, the population sampler and the maps")
     add_dashed_argument(p, "--amr", type=int, default=7, help="AMRs per map")
     add_dashed_argument(p, "--fork", type=int, default=6, help="forklifts per map")
@@ -1056,6 +1064,8 @@ def _train_loop(a: argparse.Namespace, env: TrainEnv) -> None:
 
     if a.fast and (a.aux > 0 or a.anchor > 0):
         raise ValueError("--fast does not support --aux or --anchor")
+    if a.vnorm and not a.fast:
+        raise ValueError("--vnorm needs --fast 1")
     fast = FastLearner(model, a.threads) if a.fast else None
 
     T, N = a.horizon, env.num_agents
