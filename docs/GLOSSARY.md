@@ -49,7 +49,7 @@ Where a term has a code name, it is given in `code`.
 |---|---|
 | **controller** | What drives a robot: `policy` or one of the baselines (`ctrl` per robot; `CTRL` in `gigalog/env.py`). |
 | **policy** | The shared PPO network (`gigalog/policy.py`) that drives every policy robot from its own observation. |
-| **checkpoint** | A `.pt` file written by training: `{"model", "step", "args", "dock_u"}`. The final ones are `runs/v5_2d_final.pt` and `runs/v5_25d_final.pt`; the shield-off safety ones are `runs/r3_25d_safe.pt` and `runs/r3b_2d_safe.pt`. |
+| **checkpoint** | A `.pt` file written by training: `{"model", "step", "args", "dock_u"}`. The current ones are `runs/v7_{2d,25d}_shield.pt` and, for driving without the shield, `runs/v7_{2d,25d}_safe.pt`. |
 | **baseline** | A scripted controller in C that stands for what warehouses run today: `safety` (certified safety-field vehicle), `dwb` (Nav2-DWB-style local planner), `fleet` (central fleet manager with zone locks), `fleet2` (fleet manager with space-time reservations). |
 | **tuned parameters** | The 36 per-controller baseline parameters (`BP_*`) found by cross-entropy search (`gigalog tune`), stored in `results/tuned_params.json`. |
 | **caution** | A per-robot value in [0, 1] that is part of the observation and scales the safety costs. Training samples it; evaluation uses 0.5. |

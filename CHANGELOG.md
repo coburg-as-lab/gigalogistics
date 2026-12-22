@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New checkpoints and result set `results/v7/` (`scripts/eval_v7.sh`).
+- Exact guard v2 (`SimConfig.guard_twist`, `--guard-twist`): neighbours that turn or handle a load are predicted with
+  their full motion. Off by default.
+- Training: `--fast` (faster CPU learner), `--vnorm`, `--adv_clip`, `--coll_disc` (large collision costs no longer
+  drown the learning signal), `--wtouch` (near-touch cost), `--obs_motion` (partner motion block, stored in the
+  checkpoint), `--virt_prot` (experimental).
+- All new options default to off; default behaviour and the golden references are unchanged.
+
 ## 0.5.0 (2026-12-12)
 
 First public release.

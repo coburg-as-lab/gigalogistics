@@ -128,7 +128,7 @@ This is the interface between the two layers. Python binds every function in `gi
 | `sim_free`, `sim_reset`, `sim_reset_env(i, seed, family)`, `sim_step` | Lifecycle. `sim_reset_env` regenerates map i from a given seed and family (used for held-out maps). `sim_step` writes reward 0 and term 0 for a recording map whose episode has ended. |
 | `sim_set_ctrl_refresh` | Re-read the ctrl/caution buffers into the agents |
 | `sim_set_weights(w[7])` | Reward weights: coll, ped, prog, pick, drop, time, high |
-| `sim_set_shield(on, w)`, `sim_set_shield_p(p)`, `sim_set_keep_static(on)`, `sim_set_fixbuf(buf)` | Shield, shield dropout, static guard for unshielded robots, distillation labels |
+| `sim_set_shield(on, w)`, `sim_set_shield_p(p)`, `sim_set_keep_static(on)`, `sim_set_guard_twist(on)`, `sim_set_virt_prot(on)`, `sim_set_w_touch(w)`, `sim_set_coll_disc(d)`, `sim_set_obs_motion(obs)`, `sim_set_fixbuf(buf)` | Shield, shield dropout, static guard for unshielded robots, distillation labels |
 | `sim_set_assist_lift`, `sim_set_dock(r, h)`, `sim_set_dock_pre`, `sim_set_dock_shape`, `sim_set_dock_spawn`, `sim_set_dock_disc(w, r)` | Handling and docking options |
 | `sim_set_people(w_pv, ped_obs)`, `sim_set_ped_gov(on, p)`, `sim_set_pv_stop(k)`, `sim_set_widle(w)` | People and idle options |
 | `sim_set_dispatch(n)`, `sim_set_standoff(on)` | Order dispatcher (0 off, 1 Hungarian, 2 greedy); standoff breaker |
@@ -163,6 +163,7 @@ and only rebuilds when a source is newer than the library. The whole core is one
 | `gigalog/cli.py` | The `gigalog` command (`build`, `train`, `eval`, `replay`, `page`, `tune`, `layout`), also `python -m gigalog` |
 | `gigalog/policy.py` | `Policy` network (ego+task MLP, rays+clearance MLP, partner encoder with max-pool, 256-unit trunk, multi-discrete head, value head), `LoadedPolicy`, `policy_fn` |
 | `gigalog/train.py` | Self-play PPO ([TRAINING.md](TRAINING.md)) |
+| `gigalog/fast.py` | Faster CPU learner behind `--fast 1`: chunked data-parallel PPO updates, bfloat16 where supported |
 | `gigalog/eval.py` | Held-out evaluation `run()` and the `eval` command ([EVALUATION.md](EVALUATION.md)) |
 | `gigalog/replay.py`, `gigalog/media.py` | Replay recording in the viewer schema ([REPLAY_SCHEMA.md](REPLAY_SCHEMA.md)); players, stills and videos through `viewer/` ([viewer/README.md](../viewer/README.md)) |
 | `gigalog/tune.py`, `gigalog/blparams.py` | Cross-entropy tuning of the baseline parameters (train maps 100000+, validation maps 200000+), and the parameter names, defaults and bounds |

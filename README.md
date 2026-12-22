@@ -21,65 +21,59 @@ GigaLogistics is a batched multi-agent simulator for mixed intralogistics traffi
 
 ![Learned policy (left) vs. the best baseline, a central fleet manager (right): same map, same orders, 1.6x the orders delivered](docs/images/policy_vs_baseline.jpg)
 
-These are the final policies on the wide-hall maps (`results/v6/`, checkpoints `runs/v5_2d_final.pt` and `runs/v5_25d_final.pt`).
+These are the current policies (`results/v7/`, checkpoints `runs/v7_*.pt`), run together with the baselines and the previous checkpoints by `scripts/eval_v7.sh`.
 
 - **Maps:** 16 held-out maps per family (seeds 900000+, never used in training or tuning).
-- **Episodes:** 1200 steps x 0.2 s (240 s).
+- **Episodes:** 1200 steps x 0.2 s (240 s), 4 per map.
 - **Fleet:** 8 AMRs, 5 forklifts and 4 people per map.
-- **Policy:** sampled actions. With the shield on, it was evaluated over 4 episodes per map.
-- **Baselines:** their own safety stack, with default parameters (1 episode) and tuned parameters (2 episodes).
+- **Policy:** sampled actions, torch seed 0, exact guard v2 (`--guard-twist`).
+- **Baselines:** their own safety stack with the same guard, with default and with tuned parameters.
 
 The table shows orders per robot-hour, with collisions per robot-hour in brackets:
 
 | | hall | yard | site |
 |---|---|---|---|
-| **2.5D policy, shield on** | **41.7** (0.00) | **37.8** (0.02) | **37.8** (0.04) |
-| 2.5D best baseline (default or tuned) | 22.7 (0.43) tuned DWB | 25.7 (0.00) fleet | 28.3 (0.43) tuned fleet |
-| 2.5D policy / best baseline | 1.84x | 1.47x | 1.33x |
-| **2D policy, shield on** | **43.4** (0.02) | **40.1** (0.09) | **40.6** (0.00) |
-| 2D best baseline (default or tuned) | 22.8 (0.07) tuned fleet | 27.1 (0.07) tuned DWB | 28.9 (0.22) tuned DWB |
-| 2D policy / best baseline | 1.90x | 1.48x | 1.41x |
+| **2.5D policy, shield on** | **49.7** (0.04) | **45.1** (0.09) | **44.1** (0.00) |
+| 2.5D previous policy (v5), shield on | 40.4 (0.09) | 37.7 (0.14) | 37.7 (0.07) |
+| 2.5D best baseline (default or tuned) | 22.0 (0.04) tuned DWB | 24.2 (0.04) tuned fleet | 27.8 (0.00) tuned DWB |
+| 2.5D policy / best baseline | 2.26x | 1.86x | 1.59x |
+| **2D policy, shield on** | **49.4** (0.02) | **46.1** (0.05) | **44.0** (0.02) |
+| 2D previous policy (v5), shield on | 44.0 (0.14) | 39.7 (0.14) | 39.5 (0.00) |
+| 2D best baseline (default or tuned) | 23.4 (0.04) tuned DWB | 24.7 (0.05) tuned DWB | 28.1 (0.00) tuned DWB |
+| 2D policy / best baseline | 2.11x | 1.87x | 1.57x |
+
+There were no collisions with people with the shield on. The new policies drive faster near people than v5: 0.5-0.9 fast-near-people steps/rh on average instead of less than 0.1. The DWB and fleet baselines range from 0.0 to 0.8.
 
 ### How the shield works
 
 The shield is a safety filter between the policy and the vehicle. Every step, the policy proposes a command (acceleration, steering, mast), and the shield checks it in two stages before the robot moves:
 
 1. **Safety layer** (`safety_layer`, the same stack the baselines use): a scanner-style **protective field** brakes fully if the robot could not stop clear of another agent after this step; a **warning field** caps the speed (0.5 m/s AMR, 0.8 m/s forklift); near people the speed is capped at 0.6 m/s within 3 m and 1.2 m/s within 6 m; and a **static guard** keeps a braking path clear of racks, walls and pallets.
-2. **Exact one-step guard** (`exact_guard`, [csrc/core/shield.h](csrc/core/shield.h)): it predicts the next pose with the real dynamics, against every agent (with a 0.1 m margin, other robots moving on at their current speed) and all static geometry, and checks that the robot can still stop afterwards. If the check fails, the robot brakes.
+2. **Exact one-step guard** (`exact_guard`, [csrc/core/shield.h](csrc/core/shield.h)): it predicts the next pose with the real dynamics, against every agent (with a 0.1 m margin, other robots moving on at their current speed) and all static geometry, and checks that the robot can still stop afterwards. If the check fails, the robot brakes. Version 2 (`--guard-twist`) also predicts neighbours that turn or handle a load.
 
 When the shield changes a command, the robot pays a small reward cost, so the policy learns to drive in a way that rarely needs the shield. Scripted fork handling at a slot is not filtered.
 
 For driving **without the shield**, training uses **shield dropout**: some robots drive unshielded for a whole episode but still pay the cost the shield would have charged. They keep only the rack/obstacle guard (`keep_static`), so forklifts still dock. The `--static-only` evaluation measures this mode. The optional **people governor** (`--ped-gov`) adds a speed cap near people. The exact rules are in [docs/SIM_RULES.md](docs/SIM_RULES.md#safety-layers).
 
-The shield is part of the system. Without the people/vehicle shield, keeping only the rack/obstacle guard (`--static-only`, 2 episodes per map), the policy is faster but not safe enough:
+### Safety without the shield
 
-- **2.5D:** 47.0 / 43.2 / 43.0 orders/rh at 2.78 / 2.74 / 2.49 collisions/rh, and 23-30 fast-near-people steps/rh.
-- **2D:** 50.1 / 43.8 / 44.5 orders/rh at 2.92 / 2.63 / 1.44 collisions/rh, and 27-46 fast-near-people steps/rh.
-- For comparison, the baselines have at most 1.2 fast-near-people steps/rh.
+The shield is part of the system. Driving without it (`--static-only`, only the rack/obstacle guard stays on) is measured with separate checkpoints, `runs/v7_25d_safe.pt` and `runs/v7_2d_safe.pt`. The table averages three seeds (0, 1, 2) of 16 maps x 4 episodes, orders/rh (collisions/rh):
 
-Adding the people speed governor (`--static-only --ped-gov 2`) takes fast-near-people steps and person collisions to 0, at 38.0-46.0 orders/rh. Collisions stay at 3.1-4.0/rh (vehicle and static, plus 1.2 rack collisions/rh in the 2.5D hall).
+| Shield off | hall | yard | site | mean |
+|---|---|---|---|---|
+| **2.5D v7** | 42.4 (0.20) | 39.5 (0.16) | 38.5 (0.49) | **40.1 (0.28)** |
+| 2.5D previous (`r3_25d_safe.pt`) | 37.0 (0.47) | 33.7 (0.46) | 33.7 (0.50) | 34.8 (0.47) |
+| **2D v7** | 44.4 (0.75) | 41.2 (0.16) | 40.3 (0.41) | **42.0 (0.44)** |
+| 2D previous (`r3b_2d_safe.pt`) | 37.3 (0.65) | 34.0 (0.46) | 33.8 (0.41) | 35.0 (0.51) |
 
-### Safety without the shield (round 3, `results/r3b/`)
+- **Throughput** is 15 % (2.5D) and 20 % (2D) higher, and the same on every seed.
+- **Collisions** are not solved. One seed's mean ranges from 0.15 to 0.56/rh, because a few forklift pairs that touch repeatedly dominate the count. The 2.5D gain is likely, the 2D difference is within noise. Seeds 1 and 2 were also used to pick the v7 checkpoints.
+- **Fast-near-people** steps are at 2.7/rh (2.5D, before 5.2) and 3.7/rh (2D, before 4.4).
+- With the **people governor** (`--static-only --ped-gov 2`, seed 0) fast-near-people steps and person collisions are 0, at 38.7 / 40.1 orders/rh (2.5D / 2D) and 0.46 / 1.33 collisions/rh between vehicles or with racks.
 
-The final shield-off checkpoints `runs/r3_25d_safe.pt` and `runs/r3_2d_safe.pt` were fine-tuned on the current
-code (no-progress watchdog, static exact guard, fault-split collision cost, adaptive collision-cost multiplier;
-see [docs/TRAINING.md](docs/TRAINING.md)). 16 maps x 3 episodes, hall / yard / site, orders/rh (collisions/rh):
+Older sets: `results/v6/` (v5 policies, also without the shield: 1.4-2.9 collisions/rh) and `results/r3b/`, `results/r3_seeded/` (round-3 safety checkpoints).
 
-| | hall | yard | site |
-|---|---|---|---|
-| 2.5D, shield off (static guard only) | 36.6 (0.87) | 33.4 (0.41) | 34.5 (0.38) |
-| 2.5D, shield off + people governor | 35.8 (1.59) | 31.7 (0.53) | 32.5 (0.50) |
-| 2.5D, shield on | 35.7 (0.02) | 35.4 (0.00) | 31.1 (0.00) |
-| 2D, shield off (static guard only) | 37.4 (0.99) | 33.4 (0.72) | 34.0 (1.06) |
-| 2D, shield off + people governor | 35.5 (0.94) | 31.9 (1.56) | 33.5 (0.60) |
-| 2D, shield on | 34.8 (0.00) | 33.2 (0.02) | 32.0 (0.00) |
-
-Shield-off collisions drop from 1.4-2.9/rh (v6 policies) to 0.4-1.1/rh, at fewer orders (33-37 vs 43-50 orders/rh),
-still above the best baselines (22.7-28.9). Fast-near-people steps drop to 3.4-7.7/rh (v6: 23-46); the governor
-takes them to 0. Baselines are not affected by the round-3 changes, so the v6 baseline rows still apply.
-`scripts/eval_safe_final.sh` reproduces this set. A later 2D fine-tune, `runs/r3b_2d_safe.pt` (`--lag_target 0.3`), is the final 2D shield-off checkpoint: on identical seeded samples it has 0.12-0.46 collisions/rh at 33-38 orders/rh, against 0.84-1.03 for `r3_2d_safe.pt` ([results/r3_seeded](results/r3_seeded/README.md)). Shield-off collision rates vary a lot between identical runs, because the policy samples its actions and a few long contact chains dominate the count. Reruns of the 2.5D hall row ranged from 0.14 to 1.30 collisions/rh, so treat single-run collision figures as rough. Use `--seed` for repeatable runs, and more episodes for tighter numbers.
-
-The robustness stream ran 480 map-episodes per row with cluster-bootstrap 95 % CIs on a slightly earlier version of the sim (before the 12 Dec deadlock fix). It found the shielded policy at 1.67-1.91x every DWB and fleet-manager variant, with 0.06-0.07 collisions/rh.
+The robustness stream ran 480 map-episodes per row with cluster-bootstrap 95 % CIs on a slightly earlier version of the sim (before the 12 Dec deadlock fix). It found the shielded v4 policy at 1.67-1.91x every DWB and fleet-manager variant, with 0.06-0.07 collisions/rh.
 
 Details: [docs/EVALUATION.md](docs/EVALUATION.md) (protocol, metrics), [docs/REPRODUCE.md](docs/REPRODUCE.md) (how to rerun) and [results/README.md](results/README.md) (all result sets).
 
@@ -114,8 +108,12 @@ flags in `args`):
 
 | File | Mode | What | Results |
 |---|---|---|---|
-| `v5_2d_final.pt` | 2D | main policy, evaluated with the shield on and off | `results/v6/` |
-| `v5_25d_final.pt` | 2.5D | main policy, evaluated with the shield on and off | `results/v6/` |
+| `v7_2d_shield.pt` | 2D | **main policy**, for driving with the shield (`--guard-twist`) | `results/v7/` |
+| `v7_25d_shield.pt` | 2.5D | **main policy**, for driving with the shield (`--guard-twist`) | `results/v7/` |
+| `v7_2d_safe.pt` | 2D | for driving without the shield | `results/v7/` |
+| `v7_25d_safe.pt` | 2.5D | for driving without the shield; mean of 12 checkpoints of one run | `results/v7/` |
+| `v5_2d_final.pt` | 2D | previous main policy, evaluated with the shield on and off | `results/v6/` |
+| `v5_25d_final.pt` | 2.5D | previous main policy, evaluated with the shield on and off | `results/v6/` |
 | `r3_2d_safe.pt` | 2D | safety fine-tune for driving without the shield | `results/r3b/`, `results/r3_seeded/` |
 | `r3b_2d_safe.pt` | 2D | longer safety fine-tune (`--lag_target 0.3`), the best 2D checkpoint without the shield | `results/r3_seeded/` |
 | `r3_25d_safe.pt` | 2.5D | safety fine-tune for driving without the shield | `results/r3b/`, `results/r3_seeded/` |
@@ -124,6 +122,7 @@ Reproduce the result tables (about an hour each on 4 CPUs; numbers match statist
 [docs/REPRODUCE.md](docs/REPRODUCE.md)):
 
 ```bash
+scripts/eval_v7.sh               # results/v7: v7 and older policies and all baselines, seeded
 scripts/eval_final.sh            # results/v6: v5 policies vs. all baselines, shield on / off / people governor
 scripts/eval_safe_final.sh       # results/r3b: safety checkpoints, shield off / governor / shield on
 ```
@@ -131,7 +130,7 @@ scripts/eval_safe_final.sh       # results/r3b: safety checkpoints, shield off /
 Or evaluate one checkpoint directly:
 
 ```bash
-gigalog eval --mode 2.5d --ckpt runs/v5_25d_final.pt --ctrls policy,fleet --shield --assist --maps 16
+gigalog eval --mode 2.5d --ckpt runs/v7_25d_shield.pt --ctrls policy,fleet --shield --guard-twist --assist --maps 16
 ```
 
 ## Quick start
@@ -141,8 +140,8 @@ Python:
 ```python
 import gigalog
 
-cfg = gigalog.SimConfig(mode="2.5d", shield=True, assist_lift=True)
-policy = gigalog.load_policy("runs/v5_25d_final.pt")
+cfg = gigalog.SimConfig(mode="2.5d", shield=True, guard_twist=True, assist_lift=True)
+policy = gigalog.load_policy("runs/v7_25d_shield.pt")
 res = gigalog.evaluate(policy, cfg, maps=16, episodes=1, seed=0)  # same numbers/JSON as `gigalog eval`
 print({k: round(v["metrics"]["orders_per_rh"], 1) for k, v in res["results"].items()})
 ```
@@ -156,11 +155,11 @@ Your own loop:
 CLI:
 
 ```bash
-gigalog eval --mode 2.5d --ckpt runs/v5_25d_final.pt --ctrls policy --shield --assist --episodes 4
+gigalog eval --mode 2.5d --ckpt runs/v7_25d_shield.pt --ctrls policy --shield --guard-twist --assist --episodes 4
 gigalog eval --mode 2.5d --ctrls safety,dwb,fleet --shield --assist                         # baselines
-gigalog eval --mode 2.5d --ckpt runs/v5_25d_final.pt --ctrls policy --static-only --assist  # shield off
+gigalog eval --mode 2.5d --ckpt runs/v7_25d_safe.pt --ctrls policy --static-only --assist  # shield off
 gigalog train --run runs/phase1 --mode 0 --minutes 80                                       # 2D from scratch
-gigalog replay --mode 2.5d --ckpt runs/v5_25d_final.pt --out media/hall.json && python3 viewer/build.py media/hall.json -o media/hall.html
+gigalog replay --mode 2.5d --ckpt runs/v7_25d_shield.pt --shield --guard-twist --assist --out media/hall.json && python3 viewer/build.py media/hall.json -o media/hall.html
 ```
 
 Custom map layouts in YAML (racks, trailers, block stacks, walls with gates, overhead obstacles, docks, walkways, spawn zones) run everywhere a procedural map does ([docs/LAYOUTS.md](docs/LAYOUTS.md)):
@@ -179,11 +178,11 @@ The old entry points still work and give identical results. For example, `GIGALO
 | Path | What |
 |---|---|
 | `csrc/` | C core: map generator, grids and routing, dynamics, people, orders and handling, collisions, rewards, observations, baselines and safety layer, batched OpenMP step and the `sim_*` API. File map: [csrc/README.md](csrc/README.md). |
-| `gigalog/` | Python package. `env.py` is the low-level batched env and `envs.py` the `VectorEnv` / `ParallelEnv` wrappers. `config.py` holds `SimConfig`, `layout.py` the YAML layouts, `api.py` the public functions and `cli.py` the `gigalog` command. Then `policy.py`, `train.py` (PPO), `eval.py`, `replay.py`, `media.py`, `tune.py` / `blparams.py` (baseline tuning), `page.py`, `plots.py`. |
+| `gigalog/` | Python package. `env.py` is the low-level batched env and `envs.py` the `VectorEnv` / `ParallelEnv` wrappers. `config.py` holds `SimConfig`, `layout.py` the YAML layouts, `api.py` the public functions and `cli.py` the `gigalog` command. Then `policy.py`, `train.py` (PPO), `fast.py` (faster CPU learner), `eval.py`, `replay.py`, `media.py`, `tune.py` / `blparams.py` (baseline tuning), `page.py`, `plots.py`. |
 | `layouts/` | Example custom map layouts in YAML (`minimal`, `demo_hall`, `demo_yard`, `demo_site`; format in [docs/LAYOUTS.md](docs/LAYOUTS.md)) |
 | `examples/` | Short runnable scripts using the public API |
-| `scripts/` | Maintained scripts: `eval_final.sh` (the final numbers), `train_safety.sh` / `eval_safe.sh` (safety fine-tunes and their shield-off eval), page numbers, scaling study |
-| `results/` | Results: `results/v6/` (main tables), `results/r3b/` and `results/r3_seeded/` (shield-off safety), tuned baseline parameters (see `results/README.md`) |
+| `scripts/` | Maintained scripts: `eval_v7.sh` (the main tables), `eval_final.sh` (`results/v6`), `train_safety.sh` / `eval_safe.sh` (safety fine-tunes and their shield-off eval), page numbers, scaling study |
+| `results/` | Results: `results/v7/` (main tables), `results/v6/`, `results/r3b/` and `results/r3_seeded/` (earlier sets), tuned baseline parameters (see `results/README.md`) |
 | `docs/` | Documentation ([docs/index.md](docs/index.md)), results-page template (`docs/page/`) |
 | `viewer/` | three.js 2D/3D replay player (`viewer/build.py` makes one self-contained HTML), video/still renderer |
 | `tests/` | pytest suite and golden regression (`make test`, `make golden`) |
@@ -200,7 +199,7 @@ Start at [docs/index.md](docs/index.md): it gives a reading order and says where
 - [docs/API.md](docs/API.md): Python API and `gigalog` command reference
 - [docs/CONFIG.md](docs/CONFIG.md): every setting (SimConfig field, CLI flag, legacy env var) and training flag
 - [docs/LAYOUTS.md](docs/LAYOUTS.md): custom map layouts in YAML, spawning for self-play, exporting procedural maps
-- [docs/EVALUATION.md](docs/EVALUATION.md), [docs/TRAINING.md](docs/TRAINING.md), [docs/REPRODUCE.md](docs/REPRODUCE.md): protocol and metrics, PPO training, reproducing `results/v6`
+- [docs/EVALUATION.md](docs/EVALUATION.md), [docs/TRAINING.md](docs/TRAINING.md), [docs/REPRODUCE.md](docs/REPRODUCE.md): protocol and metrics, PPO training, reproducing the results
 - [docs/REPLAY_SCHEMA.md](docs/REPLAY_SCHEMA.md), [viewer/README.md](viewer/README.md): replays and the viewer
 - [docs/FAQ.md](docs/FAQ.md): troubleshooting
 - [CONTRIBUTING.md](CONTRIBUTING.md): coding guidelines, tests, workflow

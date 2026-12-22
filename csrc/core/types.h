@@ -48,6 +48,7 @@
 #define OBS_EGO    16  // ego-state block
 #define OBS_TASK   12  // task block
 #define OBS_PART   14  // floats per partner agent
+#define OBS_MOTION 8   // extra floats per partner agent with Sim.obs_motion (written after OBS_DIM)
 #define OBS_DIM    (OBS_EGO + OBS_TASK + NRAY * NSLICE + NCLR + NPART * OBS_PART)
 #define RAY_RANGE  12.0f  // ray length (m)
 #define PART_RANGE 15.0f  // partner search radius (m)
@@ -200,6 +201,7 @@ typedef struct {
     float ped_dx, ped_dy;  // pedestrian: committed detour direction (unit vector)
     float hpx, hpy;        // load-handling assist: pre-dock pose P on the station axis
     float caution;         // per-robot caution, scales collision and people costs by (0.5 + caution)
+    int no_warn;           // safety layer without the warning field's speed cap (set only while Sim.virt_prot charges)
     int no_gov;            // people stream training: this robot drives without the people governor this episode
     int unshielded;        // training: this robot drives without the safety shield this episode
     float prev_dist;       // route distance to target last step (m)
@@ -263,13 +265,17 @@ typedef struct {
                            // (rad) of the face (0 = lenient zone)
     int t;                 // step within the episode
     uint32_t rng;          // xorshift32 state (core/util.h)
-    int obs_v2;            // partner observation v2: neighbours at their footprint centre, slot 13 = edge gap
-                           // (default from env GIGALOG_OBS2, 0 if unset; sim_set_obs_v2 overrides)
-    int standoff;          // policy robots: make-way requests (standoff breaker, blocked handling) and the
-                           // no-progress watchdog; default from env GIGALOG_STANDOFF (1 if unset),
-                           // sim_set_standoff overrides
-    int dispatch;          // central order pool: 1 = with periodic optimal (Hungarian) re-assignment, 2 = greedy
-                           // assignment only, 0 = off (each robot draws its own random orders; default)
+    int guard_twist;       // exact guard v2: other agents are extrapolated with their full last motion (turning and
+                           // load handling included) and a wider margin (0 = straight at constant speed)
+    float lx[MAX_AG], ly[MAX_AG], lh[MAX_AG];  // guard_twist: pose of every agent one step ago
+    float mx[MAX_AG], my[MAX_AG], mh[MAX_AG];  // guard_twist: last motion of every agent (m, m, rad per step)
+    int obs_v2;    // partner observation v2: neighbours at their footprint centre, slot 13 = edge gap
+                   // (default from env GIGALOG_OBS2, 0 if unset; sim_set_obs_v2 overrides)
+    int standoff;  // policy robots: make-way requests (standoff breaker, blocked handling) and the
+                   // no-progress watchdog; default from env GIGALOG_STANDOFF (1 if unset),
+                   // sim_set_standoff overrides
+    int dispatch;  // central order pool: 1 = with periodic optimal (Hungarian) re-assignment, 2 = greedy
+                   // assignment only, 0 = off (each robot draws its own random orders; default)
     // dispatcher order pool per robot type (AMR, FORK): count, pick / drop station, creation step
     int pool_n[2], pool_p[2][16], pool_d[2][16], pool_t[2][16];
     Event ev[MAX_EV];
@@ -289,7 +295,8 @@ typedef struct {
     int n_envs, nrob, nag, mode, fam_mask;  // fam_mask: bit f enables map family f
     int n_amr, n_fork, n_ped;               // agents per environment
     Env *envs;
-    float *obs;      // [n_envs*nrob, OBS_DIM]
+    float *obs;      // [n_envs*nrob, OBS_DIM], with obs_motion [.., OBS_DIM + NPART * OBS_MOTION]
+    int obs_motion;  // partner motion block after the base observation
     int32_t *act;    // [n_envs*nrob, 4]  accel(5) steer(7) mast(3) interact(2)
     float *rew;      // [n_envs*nrob]
     uint8_t *term;   // [n_envs*nrob]
@@ -299,6 +306,9 @@ typedef struct {
     // time, raised load while driving (2.5d), idle
     float w_coll, w_ped, w_prog, w_pick, w_drop, w_time, w_high, w_idle;
     int shield;         // safety shield under the policy (same protective/warning fields as the baselines)
+    float coll_disc;    // steps of a contact after the first cost (1 - coll_disc) of the collision weight (training)
+    float w_touch;      // unshielded robots: cost of a command the exact guard would have stopped (training)
+    int virt_prot;      // virtual shield cost of unshielded robots ignores the warning field (training)
     int keep_static;    // unshielded robots keep the static guard (static_guard + static_exact_guard)
     int fault_split;    // robot-robot contact: the robot that did not drive into the other pays 10% of the cost
     float w_shield;     // cost of a shield intervention

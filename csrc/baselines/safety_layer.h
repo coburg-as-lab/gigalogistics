@@ -57,7 +57,7 @@ static void safety_fields(Env *e, int i, Ctrl *c) {
     }
     // warning field: comfortable braking (half decel) with a larger margin -> slow down
     float vcap = vmax;
-    if (rollout(e, i, c, 1, 1, brake * 0.45f, 2, BP(a, BP_WARN_PAD), &who))
+    if (!a->no_warn && rollout(e, i, c, 1, 1, brake * 0.45f, 2, BP(a, BP_WARN_PAD), &who))
         vcap = (a->type == AMR ? 0.5f : 0.8f) * BP(a, BP_WARN_VCAP);
     float dp = nearest_ped(e, a);
     if (dp < BP(a, BP_PED_D1))

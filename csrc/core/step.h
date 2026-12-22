@@ -197,7 +197,9 @@ static inline void people_governor(Sim *S, Env *e, Agent *a, Ctrl *c) {
 static inline void unshielded_cost(Sim *S, Env *e, int i, Ctrl *c, float dockw, float *rew) {
     Agent *a = &e->ag[i];
     Ctrl t = *c;
+    a->no_warn = S->virt_prot;  // charge only for commands the protective field / people cap / guards would stop
     safety_layer(e, i, &t);
+    a->no_warn = 0;
     exact_guard(e, i, &t);
     float d = fabsf(t.acc - c->acc) * DT + 0.3f * fabsf(t.steer - c->steer);
     if (d > 0.05f) *rew -= S->w_shield * dockw * fminf(d, 1.0f);
@@ -206,6 +208,14 @@ static inline void unshielded_cost(Sim *S, Env *e, int i, Ctrl *c, float dockw, 
     if (S->keep_static) {
         static_guard(e, i, c);
         static_exact_guard(e, i, c);
+    }
+    // about to touch: the exact guard would have stopped this command. A fixed cost, because the
+    // intervention size d is tiny for a slow creep into a standing truck, the most common contact
+    if (S->w_touch > 0 && a->mk_t <= 0 && a->rc_t <= 0) {
+        t = *c;
+        exact_guard(e, i, &t);
+        if (fabsf(t.acc - c->acc) * DT > 0.02f || fabsf(t.steer - c->steer) > 0.02f)
+            *rew -= S->w_touch * (0.5f + a->caution);
     }
     // scripted make-way and recovery moves are not the policy's: they keep the exact e-stop
     if (a->mk_t > 0 || a->rc_t > 0) exact_guard(e, i, c);
@@ -282,6 +292,7 @@ static void compute_controls(Sim *S, Env *e, int ei, Ctrl *ctl, PrevPose *p, flo
             policy_controls(S, e, ei, i, c, &rew[i]);
         else
             baseline_controls(S, e, i, c);
+        if (e->guard_twist && !a->handling) guard_commit_motion(e, i, c);
     }
 }
 
@@ -451,6 +462,7 @@ static void resolve_collisions(Env *e, const PrevPose *p, int *coll) {
 static inline void collision_cost(Sim *S, Env *e, int i, int coll, int fault, float *rew) {
     Agent *a = &e->ag[i];
     float cw = S->w_coll * (0.5f + a->caution);
+    if (S->coll_disc > 0 && a->coll_flag) cw *= 1.0f - S->coll_disc;  // the same contact goes on
     if (coll) {
         int kind = coll - 1;
         *rew -= (kind == CW_AGENT && S->fault_split && !fault) ? 0.1f * cw : cw;
@@ -584,6 +596,7 @@ static void env_step(Sim *S, Env *e, int ei) {
     if (e->dispatch == 1 && e->t > 0 && e->t % DISP_EVERY == 0) dispatch_reassign(e);  // dispatch 2 = greedy only
     fleet2_plan(e);  // no-op unless a robot uses CTRL_FLEET2
     if (e->standoff) standoff_breaker(e);
+    if (e->guard_twist || S->obs_motion) guard_track_motion(e);
     compute_controls(S, e, ei, ctl, &prev, pot0, tgt0, rew);
     move_agents(S, e, ctl, rew);
     int coll[MAX_AG] = {0};
@@ -602,5 +615,9 @@ static void env_step(Sim *S, Env *e, int ei) {
 
 // write the observations of all robots of environment e (index ei) into S->obs
 static void env_obs(Sim *S, Env *e, int ei) {
-    for (int i = 0; i < e->nrob; i++) compute_obs(e, i, S->obs + (size_t)(ei * S->nrob + i) * OBS_DIM);
+    int dim = OBS_DIM + (S->obs_motion ? NPART * OBS_MOTION : 0);
+    for (int i = 0; i < e->nrob; i++) {
+        float *o = S->obs + (size_t)(ei * S->nrob + i) * dim;
+        compute_obs(e, i, o, S->obs_motion ? o + OBS_DIM : NULL);
+    }
 }

@@ -139,6 +139,7 @@ early end of a blocked back-out, standoff nudge for a robot standing still). See
 | `safety_fields` | **Protective field:** one step with the command, then braking at 0.9 x max decel (AMR 1.5, forklift 2.5 m/s²), must stay clear of other agents with a 0.18 m pad; otherwise full brake. **Warning field:** braking at 0.45 x decel with a 0.45 m pad; on a hit the speed is capped at 0.5 (AMR) / 0.8 (forklift) m/s. **People zone:** cap 0.6 m/s within 3 m of a person, 1.2 m/s within 6 m. Loaded forklift with forks > 0.6 m: cap 0.3 m/s. AMRs do not swing into someone when turning on the spot. | baselines; policy with the shield |
 | `static_guard` | The command must leave a static-collision-free braking path. Otherwise it tries 8 steering alternatives at the commanded and at braking acceleration, else it brakes. | baselines; shielded policy; with `keep_static`, unshielded policy robots (the **static-only guard**) |
 | `exact_guard` | Exact one-step prediction with the real dynamics against every agent (0.1 m margin, other robots extrapolated one step) and static geometry, plus "can still stop after this step". If that fails it brakes (it allows only motions that open the gap when already in contact). | shielded policy; baselines when the shield flag is on; unshielded policy robots during make-way and recovery moves |
+| `exact_guard` v2 (`guard_twist`, opt-in) | Closes the gaps that let shielded robots touch while turning next to a handling forklift. Other agents are predicted with their full last motion, turning and load handling included; robots that already chose their command this step are predicted with that command; the margin is 0.16 m (8 cm per side); the check also covers the pose after the hardest stop (up to 3 steps, until speed and turn rate are gone); and near contact a turn may not swing a corner into the neighbour. A handling forklift keeps its 0.2 m clearance also from a vehicle turning on the spot. | same as `exact_guard`, with `--guard-twist` |
 | `static_exact_guard` | The static part of `exact_guard`: exact one-step prediction against static geometry only (racks, stacks, walls, pallets), plus "can still stop clear of it after this step"; otherwise it brakes, keeps the wheel and holds the mast. A robot already touching static geometry may make a move that ends clear of it. Not during handling. | with `keep_static`, unshielded policy robots, after `static_guard` |
 | `safe_filter` | Footprint-rollout collision monitor (static map) with steering/speed alternatives | baselines only |
 | people governor (`ped_gov`) | For **unshielded** policy robots: never command more than the people speed cap: 0.6 m/s within 3 m, rising linearly to 1.2 m/s at 6 m, then +0.5 m/s per m. The distance used is the smaller of the current one and a 1.6 s constant-velocity prediction. `ped_gov >= 2` also stops when a person is within 1 m ahead of the footprint edge, in a corridor 0.5 m wider than the body on each side, now or 0.6 s ahead. | policy, opt-in |
@@ -150,6 +151,10 @@ Shielded interventions also increment the `shield` statistic.
 It still pays the cost the shield would have charged (the "virtual shield cost").
 With `keep_static` it keeps `static_guard` and `static_exact_guard`, so it never drives into static geometry (16:05 snapshot; before, `static_guard` alone let a few rack and wall contacts through).
 **Static-only protocol** (`--static-only`, `SimConfig.static_only`) sets the shield on, shield_p = 1e-6 and keep_static, so every policy robot drives without the people/vehicle fields and the e-stop, but keeps the rack/obstacle guard.
+
+**Near-touch cost** (`--wtouch W`, training only). An unshielded robot also pays W · (0.5 + caution) on every step on
+which `exact_guard` would have stopped its command. The virtual shield cost scales with the size of the
+intervention, which is tiny for a slow creep into a standing truck, the most common contact without the shield.
 
 ## Observation (per robot, `OBS_DIM = 220` float32)
 
@@ -163,6 +168,16 @@ Vectors are expressed in the robot's frame: x forward, y to the side.
 | 28-99 | 72 | **Rays:** 24 rays (angle = heading + 2πi/24), 3 height slices each (index 28 + 3i + slice), distance / 12 m. Rays start at 0.3 m and step 0.25 m. Slices: 0.3 m; fork/load height (forklift: fork_z + 0.6 loaded or + 0.08 empty; AMR: 1.0 loaded or 0.3); top of the agent - 0.05 m. In 2.5D a slice hits a cell whose floor obstacle is taller than the slice height or whose overhead bottom is lower; at the forklift's fork slice an open rack slot at that height is free space. In 2D every slice is plain occupancy. |
 | 100-107 | 8 | **Overhead clearance** along the route ahead: 8 points about 1 m apart, the minimum overhead bottom within ±0.5 m, / 6 m (1.0 in 2D) |
 | 108-219 | 8 x 14 | **Partners:** the 8 nearest agents (robots and people) within 15 m, sorted by distance. Beyond 3 m an agent must be in line of sight (no cell taller than 1.6 m in between). Per partner: relative x, y / 15; cos, sin of relative heading; relative velocity x, y / 4; is AMR; is forklift; is person; footprint length / 4 (forklift includes forks/load); width / 2; loaded; fork_z / 5; distance / 15. Unused slots are all zero. |
+
+**Partner motion block** (`--obs_motion 1` in training; checkpoints trained with it switch it on themselves). The
+observation grows to 284 values: indices 220-283 hold 8 more values per partner slot, in the same slot order.
+
+| Offset | Content |
+|---|---|
+| 0-3 | Gap between the two footprints (forks and load included) now, and predicted 0.4 s, 1 s and 2 s ahead if both keep their last motion (speed and turn rate); / 5 m, capped at 1 |
+| 4-5 | The partner's own velocity in the ego frame / 4, measured from its last motion. Unlike partner values 4-5 it is also right while the partner is moved by the load-handling assist (whose vehicle speed reads 0) |
+| 6 | Partner's turn rate / 1.2 |
+| 7 | Partner is handling a load |
 
 **Ego** (indices 0-15):
 

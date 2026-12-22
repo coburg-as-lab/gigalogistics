@@ -55,6 +55,7 @@ gigalog.SimConfig(
     temperature=1.0,
     fault_split=False,
     obs_v2=False,
+    guard_twist=False,
     layout=None,
 )
 ```
@@ -351,7 +352,7 @@ The keys and their definitions are in [EVALUATION.md](EVALUATION.md#metrics-giga
 `--mode 2d|2.5d`, `--shield/--no-shield`, `--static-only/--no-static-only`, `--assist/--no-assist`,
 `--dock R,H`, `--dock-pre/--no-dock-pre`, `--dispatch 0|1|2`, `--baseline-params JSON`, `--ped-gov N`,
 `--ped-obs/--no-ped-obs`, `--greedy/--no-greedy`, `--temperature T`, `--caution C|LO,HI`,
-`--standoff/--no-standoff`, `--fault-split/--no-fault-split`, `--obs-v2/--no-obs-v2`, `--layout YAML` (repeatable),
+`--standoff/--no-standoff`, `--fault-split/--no-fault-split`, `--obs-v2/--no-obs-v2`, `--guard-twist/--no-guard-twist`, `--layout YAML` (repeatable),
 `--n-amr N`, `--n-fork N`, `--n-ped N`. Their meaning: [CONFIG.md](CONFIG.md#simulation--evaluation-settings).
 A layout given to `replay` replaces `--family` (the first entry is recorded).
 

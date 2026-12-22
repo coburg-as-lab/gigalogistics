@@ -29,6 +29,7 @@ NSLICE = 3  # height slices per ray
 NCLR = 8  # overhead clearance points along the route ahead
 NPART = 8  # nearest partners (robots and people)
 OBS_PART = 14  # features per partner
+OBS_MOTION = 8  # extra features per partner with the partner motion block (--obs_motion), after OBS_DIM
 I_TASK = OBS_EGO
 I_RAY = OBS_EGO + OBS_TASK
 I_CLR = I_RAY + NRAY * NSLICE
@@ -56,16 +57,20 @@ class Policy(nn.Module):
     every checkpoint; do not rename them.
     """
 
-    def __init__(self, hidden: int = 256) -> None:
+    def __init__(self, hidden: int = 256, obs_motion: bool = False) -> None:
         """Build the network (draws the initial weights from torch's global RNG).
 
         Args:
             hidden: Width of the shared trunk.
+            obs_motion: The observation has the partner motion block (``OBS_DIM + NPART * OBS_MOTION``).
         """
         super().__init__()
+        self.obs_motion = obs_motion
         self.ego = nn.Sequential(layer(OBS_EGO + OBS_TASK, 128), nn.ReLU(), layer(128, 128), nn.ReLU())
         self.ray = nn.Sequential(layer(NRAY * NSLICE + NCLR, 128), nn.ReLU(), layer(128, 128), nn.ReLU())
-        self.part = nn.Sequential(layer(OBS_PART, 64), nn.ReLU(), layer(64, 128), nn.ReLU())
+        self.part = nn.Sequential(
+            layer(OBS_PART + (OBS_MOTION if obs_motion else 0), 64), nn.ReLU(), layer(64, 128), nn.ReLU()
+        )
         self.trunk = nn.Sequential(layer(384, hidden), nn.ReLU(), layer(hidden, hidden), nn.ReLU())
         self.pi = layer(hidden, sum(ACT_NVEC), std=0.01)
         self.v = layer(hidden, 1, std=1.0)
@@ -74,13 +79,33 @@ class Policy(nn.Module):
         """Trunk features ``(B, hidden)`` of observations ``x`` ``(B, OBS_DIM)``."""
         ego = self.ego(x[:, :I_RAY])
         rays = self.ray(x[:, I_RAY:I_PART])
-        partners = x[:, I_PART:].reshape(-1, NPART, OBS_PART)
-        valid = (partners.abs().sum(-1, keepdim=True) > 0).float()
+        partners, valid_slot = self.partner_inputs(x)
+        valid = valid_slot.unsqueeze(-1).float()
         # Empty partner slots get a large negative value so the max-pool ignores them; with no partner at
         # all the clamp turns the pooled features into zeros.
         pf = self.part(partners) * valid - (1 - valid) * 1e3
         pf = pf.max(1).values.clamp(min=0)
         return self.trunk(torch.cat([ego, rays, pf], -1))
+
+    def partner_inputs(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Inputs of the partner encoder ``(B, NPART, features)`` and the mask of used slots ``(B, NPART)``."""
+        partners = x[:, I_PART:OBS_DIM].reshape(-1, NPART, OBS_PART)
+        valid = partners.abs().sum(-1) > 0
+        if self.obs_motion:
+            partners = torch.cat([partners, x[:, OBS_DIM:].reshape(-1, NPART, OBS_MOTION)], -1)
+        return partners, valid
+
+    def load_weights(self, state: Mapping[str, torch.Tensor]) -> None:
+        """Load a checkpoint's weights; a policy with the motion block also takes one trained without it.
+
+        The new partner inputs then start with zero weights, so the policy behaves exactly like the old one
+        until it is trained further.
+        """
+        state = dict(state)
+        w = state["part.0.weight"]
+        if self.obs_motion and w.shape[1] == OBS_PART:
+            state["part.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], OBS_MOTION)], 1)
+        self.load_state_dict(state)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Return the concatenated action logits ``(B, sum(ACT_NVEC))`` and the value ``(B,)``."""
@@ -204,6 +229,7 @@ class LoadedPolicy:
         self.greedy = greedy
         self.temperature = temperature
         self.args = dict(args or {})
+        self.obs_motion = bool(getattr(model, "obs_motion", False))
         self.path = path
 
     @classmethod
@@ -216,10 +242,10 @@ class LoadedPolicy:
         """
         path = os.fspath(path)
         ck = load_checkpoint(path)
-        model = Policy()
+        args = ck.get("args", {})
+        model = Policy(obs_motion=bool(args.get("obs_motion", 0)))
         model.load_state_dict(ck["model"])
         model.eval()
-        args = ck.get("args", {})
         # SimConfig.apply reads .ped_obs from whatever model it is given, including the bare Policy.
         ped_obs = bool(args.get("ped_obs", 0))
         model.ped_obs = ped_obs  # type: ignore[assignment]  # plain attribute on the nn.Module

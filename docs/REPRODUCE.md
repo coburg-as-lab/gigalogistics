@@ -1,6 +1,8 @@
 # Reproducing the final numbers
 
-The published numbers are in `results/v6/`: the v5 policies (`runs/v5_2d_final.pt`, `runs/v5_25d_final.pt`) on the final wide-hall maps. `scripts/eval_final.sh` produces them; it is the generalised `tools/eval_v6_all.sh` of the snapshot. All result sets are listed in [results/README.md](../results/README.md).
+The current main tables are in `results/v7/` (v7 policies, seeded) and come from `scripts/eval_v7.sh` (about 40 minutes on 4 CPUs; on the same CPU and compiler the numbers match exactly). The rest of this page is about the previous set.
+
+Those numbers are in `results/v6/`: the v5 policies (`runs/v5_2d_final.pt`, `runs/v5_25d_final.pt`) on the final wide-hall maps. `scripts/eval_final.sh` produces them; it is the generalised `tools/eval_v6_all.sh` of the snapshot. All result sets are listed in [results/README.md](../results/README.md).
 
 **Core version.** `results/v6/` was made with the C core before the 16:05 snapshot port. That port added the
 no-progress watchdog for policy robots, which is on by default, so on the current tree the **policy** rows

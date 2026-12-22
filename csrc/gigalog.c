@@ -246,6 +246,39 @@ void sim_set_standoff(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].standoff = on;
 }  // overrides the GIGALOG_STANDOFF default read in sim_create
 
+// partner motion block on (default off): observations grow to sim_obs_dim() + sim_obs_motion_dim() floats, written
+// to the new buffer obs from now on
+void sim_set_obs_motion(Sim *S, float *obs) {
+    S->obs = obs;
+    S->obs_motion = 1;
+    for (int i = 0; i < S->n_envs; i++) env_obs(S, &S->envs[i], i);
+}
+
+// extra floats per observation with sim_set_obs_motion
+int sim_obs_motion_dim(void) {
+    return NPART * OBS_MOTION;
+}
+
+// a contact that goes on costs only 1 - d of the collision weight per step after its first (training, default 0)
+void sim_set_coll_disc(Sim *S, float d) {
+    S->coll_disc = d;
+}
+
+// cost per step of an unshielded robot whose command the exact guard would have stopped (training, default 0)
+void sim_set_w_touch(Sim *S, float w) {
+    S->w_touch = w;
+}
+
+// virtual shield cost of unshielded robots without the warning field's speed cap (training, default off)
+void sim_set_virt_prot(Sim *S, int on) {
+    S->virt_prot = on;
+}
+
+// exact guard v2 on / off: predict the other agents' turning and handling motion too (default off)
+void sim_set_guard_twist(Sim *S, int on) {
+    for (int i = 0; i < S->n_envs; i++) S->envs[i].guard_twist = on;
+}
+
 // partner observation v2 on / off (overrides GIGALOG_OBS2; experimental, default off)
 void sim_set_obs_v2(Sim *S, int on) {
     for (int i = 0; i < S->n_envs; i++) S->envs[i].obs_v2 = on;
