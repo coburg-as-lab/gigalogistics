@@ -39,3 +39,7 @@ results/eval.json
 !runs/r3_2d_safe.pt
 !runs/r3_25d_safe.pt
 !runs/r3b_2d_safe.pt
+!runs/v7_2d_shield.pt
+!runs/v7_25d_shield.pt
+!runs/v7_2d_safe.pt
+!runs/v7_25d_safe.pt

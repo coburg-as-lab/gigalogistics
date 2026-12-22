@@ -107,6 +107,20 @@ Evaluate the result with the shield off, rack guard on: `scripts/eval_safe.sh ru
 --lag_target 0.5 --lag_eta 0.15 --lag_max 6.0 [--fault_split 1] [--ent 0.0005]
 ```
 
+**v7 checkpoints** (22 Dec, `results/v7/`). Both kinds start from the v5 policies and use the faster CPU learner
+(`--fast 1`). Common flags:
+```
+--fast 1 --threads 2 --envs 96 --horizon 64 --amr 7 --fork 6 --assist_lift 1 --shield 1 --keep_static 1 \
+--widle 0.01 --vwarm 5 --lr 2.5e-4 --save_every 25 --resume 1
+```
+1. *Shield on, stage 1* (130M steps, from `v5_25d_final.pt` / `v5_2d_final.pt`): every robot always shielded, a low shield cost.
+   `--shield_p0 1 --shield_p1 1 --wshield 0.05 --coll0 16 --coll1 16 --wped 0.1 --ent 0.002 --mixed 0.1`
+2. *Shield off*, fine-tuned from stage 1 with the partner motion block, the near-touch cost and shield dropout to 3 %:
+   `--shield_p0 0.3 --shield_p1 0.03 --wshield 0.15 --coll0 8 --coll1 8 --wped 0.3 --ent 0.001 --mixed 0.15
+   --fault_split 1 --lag_target 0.3 --lag_max 3 --guard_twist 1 --wtouch 1.0 --obs_motion 1` (20-40M steps), then the same with
+   `--shield_p0 0.03 --vnorm 1` (22M), then with `--coll0 10 --coll1 10 --wped 0.6 --lag_target 0.2 --coll_disc 0.95
+   --adv_clip 30`.
+
 **Final shield-off checkpoints** (1925 snapshot): `runs/r3_25d_safe.pt` and `runs/r3_2d_safe.pt` continue the
 stage-3 runs with `--fault_split 1 --ent 0.0005 --lag_target 0.5` and `--lag_max 4` (2.5D) or `6` (2D); the
 Results: `results/r3b/` (`scripts/eval_safe_final.sh`).
@@ -116,6 +130,7 @@ The experimental observation v2 runs (`--obs-v2`) did not help and were not used
 
 - The two final stages above each ran their full 100-minute budget on 2 threads: 85-87M agent-steps, about 14k agent-steps/s.
 - A short 2D check for these docs (16 maps, `--threads 1`, shield off) ran at about 7k agent-steps/s, with rollout and update together.
+- With `--fast 1` two such runs in parallel (2 threads each) reached 15-18k agent-steps/s each, against about 10k without it, on a CPU with AMX/bfloat16.
 - So expect roughly **25M agent-steps per hour on 1 thread and 50M on 2 threads**. Scaling beyond 2 threads was not measured for these docs.
 - The baselines stream measured "the whole policy chain is a few hundred M" agent-steps, so a full chain is on the order of a day of CPU time. A typical fine-tune stage is 20-90M steps (0.5-1.5 h).
 - On a shared 4-CPU machine, set `OMP_WAIT_POLICY=PASSIVE`.
@@ -131,6 +146,14 @@ The experimental observation v2 runs (`--obs-v2`) did not help and were not used
   - **`--keep_static` is essential.** If the rack/obstacle guard is dropped together with the people shield, the policy learns to stand still (79 % stuck, 2 orders/rh): forklift docking cannot be learned without the guard in this budget.
 - Even so, the final policy is **not safe without the people/vehicle shield**: 1.4-2.9 collisions/rh and 23-46 fast-near-people steps/rh in `results/v6` (static-only rows). The shield is part of the system.
 - Robots learned to park forklifts to dodge collision costs. `--widle` (cost for standing still en route with nobody near) counters it; the final stages used 0.01.
+
+**Shield-off learning signal** (v7 runs, one seed each)
+
+- An always-shielded specialist is much faster with the shield on than one policy for both cases. More steps or γ 0.995 after 130M steps added nothing.
+- Raising the collision cost can make learning *worse*. Rare returns of minus hundreds dominate the value loss and the advantage scale, and the policy gradient drowns. `--vnorm 1` fixed most of it. Wedged pairs that pay the full cost on every step do the same to the advantages; use `--coll_disc 0.95 --adv_clip 30` with it.
+- The old observation shows a forklift that is handling a load as standing still. `--obs_motion 1` adds each partner's true motion and predicted gap; at equal steps it halved shield-off collisions (0.94 against 1.83 per robot-hour at 23M steps).
+- `--virt_prot 1` (no virtual cost for the warning field) raised collisions. Not used.
+- Remaining shield-off contacts are mostly forklift pairs that creep into each other in the hall and touch again and again, so collision counts per run are bursty. Neighbouring checkpoints of one run differ by a factor of 3; compare them on several seeds.
 
 **Docking** (docking stream)
 

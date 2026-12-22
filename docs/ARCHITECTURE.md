@@ -163,6 +163,7 @@ and only rebuilds when a source is newer than the library. The whole core is one
 | `gigalog/cli.py` | The `gigalog` command (`build`, `train`, `eval`, `replay`, `page`, `tune`, `layout`), also `python -m gigalog` |
 | `gigalog/policy.py` | `Policy` network (ego+task MLP, rays+clearance MLP, partner encoder with max-pool, 256-unit trunk, multi-discrete head, value head), `LoadedPolicy`, `policy_fn` |
 | `gigalog/train.py` | Self-play PPO ([TRAINING.md](TRAINING.md)) |
+| `gigalog/fast.py` | Faster CPU learner behind `--fast 1`: chunked data-parallel PPO updates, bfloat16 where supported |
 | `gigalog/eval.py` | Held-out evaluation `run()` and the `eval` command ([EVALUATION.md](EVALUATION.md)) |
 | `gigalog/replay.py`, `gigalog/media.py` | Replay recording in the viewer schema ([REPLAY_SCHEMA.md](REPLAY_SCHEMA.md)); players, stills and videos through `viewer/` ([viewer/README.md](../viewer/README.md)) |
 | `gigalog/tune.py`, `gigalog/blparams.py` | Cross-entropy tuning of the baseline parameters (train maps 100000+, validation maps 200000+), and the parameter names, defaults and bounds |
