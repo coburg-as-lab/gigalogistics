@@ -152,6 +152,10 @@ It still pays the cost the shield would have charged (the "virtual shield cost")
 With `keep_static` it keeps `static_guard` and `static_exact_guard`, so it never drives into static geometry (16:05 snapshot; before, `static_guard` alone let a few rack and wall contacts through).
 **Static-only protocol** (`--static-only`, `SimConfig.static_only`) sets the shield on, shield_p = 1e-6 and keep_static, so every policy robot drives without the people/vehicle fields and the e-stop, but keeps the rack/obstacle guard.
 
+**Near-touch cost** (`--wtouch W`, training only). An unshielded robot also pays W · (0.5 + caution) on every step on
+which `exact_guard` would have stopped its command. The virtual shield cost scales with the size of the
+intervention, which is tiny for a slow creep into a standing truck, the most common contact without the shield.
+
 ## Observation (per robot, `OBS_DIM = 220` float32)
 
 Only robots (AMRs and forklifts) have observations and actions. People are simulated inside C.
@@ -164,6 +168,16 @@ Vectors are expressed in the robot's frame: x forward, y to the side.
 | 28-99 | 72 | **Rays:** 24 rays (angle = heading + 2πi/24), 3 height slices each (index 28 + 3i + slice), distance / 12 m. Rays start at 0.3 m and step 0.25 m. Slices: 0.3 m; fork/load height (forklift: fork_z + 0.6 loaded or + 0.08 empty; AMR: 1.0 loaded or 0.3); top of the agent - 0.05 m. In 2.5D a slice hits a cell whose floor obstacle is taller than the slice height or whose overhead bottom is lower; at the forklift's fork slice an open rack slot at that height is free space. In 2D every slice is plain occupancy. |
 | 100-107 | 8 | **Overhead clearance** along the route ahead: 8 points about 1 m apart, the minimum overhead bottom within ±0.5 m, / 6 m (1.0 in 2D) |
 | 108-219 | 8 x 14 | **Partners:** the 8 nearest agents (robots and people) within 15 m, sorted by distance. Beyond 3 m an agent must be in line of sight (no cell taller than 1.6 m in between). Per partner: relative x, y / 15; cos, sin of relative heading; relative velocity x, y / 4; is AMR; is forklift; is person; footprint length / 4 (forklift includes forks/load); width / 2; loaded; fork_z / 5; distance / 15. Unused slots are all zero. |
+
+**Partner motion block** (`--obs_motion 1` in training; checkpoints trained with it switch it on themselves). The
+observation grows to 284 values: indices 220-283 hold 8 more values per partner slot, in the same slot order.
+
+| Offset | Content |
+|---|---|
+| 0-3 | Gap between the two footprints (forks and load included) now, and predicted 0.4 s, 1 s and 2 s ahead if both keep their last motion (speed and turn rate); / 5 m, capped at 1 |
+| 4-5 | The partner's own velocity in the ego frame / 4, measured from its last motion. Unlike partner values 4-5 it is also right while the partner is moved by the load-handling assist (whose vehicle speed reads 0) |
+| 6 | Partner's turn rate / 1.2 |
+| 7 | Partner is handling a load |
 
 **Ego** (indices 0-15):
 
