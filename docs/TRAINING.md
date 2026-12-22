@@ -119,7 +119,12 @@ Evaluate the result with the shield off, rack guard on: `scripts/eval_safe.sh ru
    `--shield_p0 0.3 --shield_p1 0.03 --wshield 0.15 --coll0 8 --coll1 8 --wped 0.3 --ent 0.001 --mixed 0.15
    --fault_split 1 --lag_target 0.3 --lag_max 3 --guard_twist 1 --wtouch 1.0 --obs_motion 1` (20-40M steps), then the same with
    `--shield_p0 0.03 --vnorm 1` (22M), then with `--coll0 10 --coll1 10 --wped 0.6 --lag_target 0.2 --coll_disc 0.95
-   --adv_clip 30`.
+   --adv_clip 30`. `v7_2d_safe.pt` is the 22M-step checkpoint of the last stage, `v7_25d_safe.pt` the weight average of its
+   checkpoints from 9M to 31M steps. Longer training did not lower collisions.
+3. *Shield on, stage 2* (2.5D only, 90M steps from stage 1): `--shield_p0 1 --shield_p1 1 --wshield 0.05 --coll0 16 --coll1 16
+   --wped 0.15 --ent 0.001 --mixed 0.1 --guard_twist 1 --obs_motion 1 --vnorm 1 --coll_disc 0.95 --adv_clip 30` gives
+   `v7_25d_shield.pt`, 3 % more orders than stage 1. In 2D the same stage gained nothing measurable, so `v7_2d_shield.pt`
+   is stage 1.
 
 **Final shield-off checkpoints** (1925 snapshot): `runs/r3_25d_safe.pt` and `runs/r3_2d_safe.pt` continue the
 stage-3 runs with `--fault_split 1 --ent 0.0005 --lag_target 0.5` and `--lag_max 4` (2.5D) or `6` (2D); the

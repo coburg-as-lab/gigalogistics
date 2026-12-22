@@ -11,7 +11,7 @@
 7. [LAYOUTS.md](LAYOUTS.md): custom map layouts in YAML, how agents are spawned on them, exporting procedural maps.
 8. [EVALUATION.md](EVALUATION.md): the evaluation protocol, metric definitions, seeding.
 9. [TRAINING.md](TRAINING.md): PPO self-play, curricula, recipes, wall-clock, lessons learned.
-10. [REPRODUCE.md](REPRODUCE.md): checkpoints and the script behind `results/v6`.
+10. [REPRODUCE.md](REPRODUCE.md): checkpoints and the scripts behind `results/v7` and `results/v6`.
 11. [REPLAY_SCHEMA.md](REPLAY_SCHEMA.md) and [viewer/README.md](../viewer/README.md): replays and the three.js player.
 12. [FAQ.md](FAQ.md): build problems, reproducibility, long jobs.
 13. [CONTRIBUTING.md](../CONTRIBUTING.md): coding guidelines, tests, how to add an option or a baseline, commit and PR workflow.
